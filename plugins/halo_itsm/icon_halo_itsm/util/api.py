@@ -2,6 +2,7 @@ import base64
 import mimetypes
 import requests
 from logging import Logger
+from typing import Any, Dict, List, Optional, Union
 from insightconnect_plugin_runtime.exceptions import PluginException
 from icon_halo_itsm.util.constants import (
     TIMEOUT,
@@ -80,7 +81,13 @@ class HaloItsmApi:
         if not self._access_token:
             self._authenticate()
 
-    def _send(self, method: str, url: str, params: dict = None, json_data=None) -> requests.Response:
+    def _send(
+        self,
+        method: str,
+        url: str,
+        params: Optional[Dict[str, Any]] = None,
+        json_data: Optional[Union[Dict[str, Any], List[Dict[str, Any]]]] = None,
+    ) -> requests.Response:
         """Send one request and turn a transport error into a PluginException."""
         try:
             return self.session.request(method, url, timeout=TIMEOUT, params=params, json=json_data)
@@ -93,7 +100,13 @@ class HaloItsmApi:
                 data=str(error),
             )
 
-    def _make_request(self, method: str, endpoint: str, params: dict = None, json_data=None) -> dict:
+    def _make_request(
+        self,
+        method: str,
+        endpoint: str,
+        params: Optional[Dict[str, Any]] = None,
+        json_data: Optional[Union[Dict[str, Any], List[Dict[str, Any]]]] = None,
+    ) -> Union[Dict[str, Any], List[Any]]:
         """Make an authenticated request to the Halo ITSM API."""
         self._ensure_authenticated()
         url = f"{self.base_url}{endpoint}"
@@ -161,7 +174,7 @@ class HaloItsmApi:
         """Delete a ticket by ID."""
         self._make_request("DELETE", f"{TICKETS_ENDPOINT}/{ticket_id}")
 
-    def list_tickets(self, params: dict = None) -> list:
+    def list_tickets(self, params: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
         """List tickets with optional filtering."""
         response = self._make_request("GET", TICKETS_ENDPOINT, params=params)
         if isinstance(response, dict):
