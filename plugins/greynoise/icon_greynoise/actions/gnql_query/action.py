@@ -8,7 +8,9 @@ from greynoise.exceptions import RateLimitError, RequestFailure
 
 def _omit_none(value):
     if isinstance(value, dict):
-        return {key: _omit_none(item) for key, item in value.items() if item is not None}
+        return {
+            key: _omit_none(item) for key, item in value.items() if item is not None
+        }
     if isinstance(value, list):
         return [_omit_none(item) for item in value if item is not None]
     return value
@@ -17,7 +19,10 @@ def _omit_none(value):
 class GnqlQuery(insightconnect_plugin_runtime.Action):
     def __init__(self):
         super(self.__class__, self).__init__(
-            name="gnql_query", description=Component.DESCRIPTION, input=GnqlQueryInput(), output=GnqlQueryOutput()
+            name="gnql_query",
+            description=Component.DESCRIPTION,
+            input=GnqlQueryInput(),
+            output=GnqlQueryOutput(),
         )
 
     def run(self, params={}):
@@ -30,10 +35,13 @@ class GnqlQuery(insightconnect_plugin_runtime.Action):
         if size and str(size).isdigit():
             if int(size) < 0 or int(size) > 10000:
                 raise PluginException(
-                    cause="Invalid Size Input Provided.", assistance="Size must be a valid integer between 1 and 10000."
+                    cause="Invalid Size Input Provided.",
+                    assistance="Size must be a valid integer between 1 and 10000.",
                 )
         try:
-            resp = self.connection.gn_client.query(query, size=size or None, scroll=scroll or None)
+            resp = self.connection.gn_client.query(
+                query, size=size or None, scroll=scroll or None
+            )
 
         except RateLimitError as error:
             raise PluginException(
@@ -51,7 +59,11 @@ class GnqlQuery(insightconnect_plugin_runtime.Action):
         if not isinstance(resp, dict):
             resp = {}
         data = resp.get("data")
-        results = [_omit_none(item) for item in data if isinstance(item, dict)] if isinstance(data, list) else []
+        results = (
+            [_omit_none(item) for item in data if isinstance(item, dict)]
+            if isinstance(data, list)
+            else []
+        )
         output = {Output.DATA: results}
         metadata = resp.get("request_metadata")
         if isinstance(metadata, dict):

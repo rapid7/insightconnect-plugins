@@ -9,7 +9,11 @@ from util import MockConnection, read_file_to_string
 
 
 def tags_response(*_args, **_kwargs):
-    return json.loads(read_file_to_string(os.path.join(os.path.dirname(__file__), "payloads/tag_details.json")))
+    return json.loads(
+        read_file_to_string(
+            os.path.join(os.path.dirname(__file__), "payloads/tag_details.json")
+        )
+    )
 
 
 class TestGetTagDetails(TestCase):
@@ -48,3 +52,16 @@ class TestGetTagDetails(TestCase):
         self.assertNotEqual({}, results, "returns non - empty results")
         self.assertEqual(expected, results)
         self.assertEqual(mock_get.call_args.kwargs["name"], "Test Tag Name")
+
+    @mock.patch("greynoise.GreyNoise.tags", return_value={"tags": []})
+    def test_get_tag_details_not_found_omits_empty_fields(self, _mock_get):
+        action = GetTagDetails()
+        action.connection = MockConnection()
+        action.logger = logging.getLogger("Test")
+
+        results = action.run({"tag_name": "Unknown Tag"})
+
+        self.assertEqual(
+            {"name": "Unknown Tag", "description": "Tag Not Found"}, results
+        )
+        action.output.validate(results)

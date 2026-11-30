@@ -18,7 +18,10 @@ class TestQuickLookup(TestCase):
         results = test_quick.run(working_params)
         expected = {
             "ip": "1.2.3.4",
-            "internet_scanner_intelligence": {"found": True, "classification": "malicious"},
+            "internet_scanner_intelligence": {
+                "found": True,
+                "classification": "malicious",
+            },
             "business_service_intelligence": {"found": False, "trust_level": "1"},
         }
 

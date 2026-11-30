@@ -9,7 +9,11 @@ from util import MockConnection, read_file_to_string
 
 
 def timeline_response(*_args, **_kwargs):
-    return json.loads(read_file_to_string(os.path.join(os.path.dirname(__file__), "payloads/timeline_ip.json")))
+    return json.loads(
+        read_file_to_string(
+            os.path.join(os.path.dirname(__file__), "payloads/timeline_ip.json")
+        )
+    )
 
 
 class TestTimelineLookup(TestCase):

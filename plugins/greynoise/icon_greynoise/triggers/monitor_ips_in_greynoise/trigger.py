@@ -1,6 +1,12 @@
 import insightconnect_plugin_runtime
 import time
-from .schema import MonitorIpsInGreynoiseInput, MonitorIpsInGreynoiseOutput, Input, Output, Component
+from .schema import (
+    MonitorIpsInGreynoiseInput,
+    MonitorIpsInGreynoiseOutput,
+    Input,
+    Output,
+    Component,
+)
 
 # Custom imports below
 

@@ -14,7 +14,10 @@ class TestMonitorIpsInGreynoise(TestCase):
                 "data": [
                     {
                         "ip": "1.2.3.4",
-                        "internet_scanner_intelligence": {"found": True, "classification": "malicious"},
+                        "internet_scanner_intelligence": {
+                            "found": True,
+                            "classification": "malicious",
+                        },
                     }
                 ],
                 "request_metadata": {"count": 2, "complete": False, "scroll": "next"},
@@ -28,12 +31,18 @@ class TestMonitorIpsInGreynoise(TestCase):
         trigger.connection = MockConnection()
         trigger.logger = logging.getLogger("Test")
 
-        self.assertEqual(trigger._matching_ips("(1.2.3.4 OR 5.6.7.8) last_seen:1d"), ["1.2.3.4", "5.6.7.8"])
+        self.assertEqual(
+            trigger._matching_ips("(1.2.3.4 OR 5.6.7.8) last_seen:1d"),
+            ["1.2.3.4", "5.6.7.8"],
+        )
         self.assertEqual(mock_query.call_args_list[1].kwargs["scroll"], "next")
 
     @mock.patch("greynoise.GreyNoise.query")
     def test_matching_ips_empty_when_count_is_zero(self, mock_query):
-        mock_query.return_value = {"data": [], "request_metadata": {"count": 0, "complete": True}}
+        mock_query.return_value = {
+            "data": [],
+            "request_metadata": {"count": 0, "complete": True},
+        }
         trigger = MonitorIpsInGreynoise()
         trigger.connection = MockConnection()
         trigger.logger = logging.getLogger("Test")

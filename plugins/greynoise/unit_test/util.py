@@ -35,5 +35,9 @@ class MockConnection:
         self.api_key = "test_api_key"
         self.user_agent = "test_user_agent"
         self.gn_client = GreyNoise(
-            APIConfig(api_key=self.api_key, api_server=self.server, integration_name=self.user_agent)
+            APIConfig(
+                api_key=self.api_key,
+                api_server=self.server,
+                integration_name=self.user_agent,
+            )
         )

@@ -1,5 +1,5 @@
 {
-	"spec": "f92e01482a0d385d82f3fb5f4b7cb28f",
+	"spec": "883b40b2662e81a4977faab5d2154a58",
 	"manifest": "a3e78386732d42009a135f401f9bda38",
 	"setup": "cd41b68e599a1f92f5098eff3611fc7b",
 	"schemas": [
@@ -13,7 +13,7 @@
 		},
 		{
 			"identifier": "context_lookup/schema.py",
-			"hash": "a5dd0b4a6bbfb50eada4b838d9001832"
+			"hash": "e6d5fa0ecaff8451e59bb8fe95f7aa9d"
 		},
 		{
 			"identifier": "get_tag_details/schema.py",
@@ -33,7 +33,7 @@
 		},
 		{
 			"identifier": "riot_lookup/schema.py",
-			"hash": "d808c5f1bada98c0306fbd4a4238410c"
+			"hash": "9b568d3a50e0b0b61a6858d7e283d49f"
 		},
 		{
 			"identifier": "timeline_lookup/schema.py",

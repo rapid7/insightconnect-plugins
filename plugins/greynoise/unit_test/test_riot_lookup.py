@@ -1,7 +1,6 @@
 import logging
 from unittest import TestCase, mock
 
-from icon_greynoise.actions.ip_lookup import IpLookup
 from icon_greynoise.actions.riot_lookup import RiotLookup
 
 from test_ip_lookup import ip_response
@@ -10,17 +9,37 @@ from util import MockConnection
 
 class TestRiotLookup(TestCase):
     @mock.patch("greynoise.GreyNoise.ip", side_effect=ip_response)
-    def test_riot_lookup_calls_ip_lookup(self, _mock_get):
-        log = logging.getLogger("Test")
-        connection = MockConnection()
-        params = {"ip_address": "1.2.3.4"}
+    def test_riot_lookup_maps_ip_lookup_to_legacy_output(self, mock_get):
+        action = RiotLookup()
+        action.connection = MockConnection()
+        action.logger = logging.getLogger("Test")
 
-        alias = RiotLookup()
-        alias.connection = connection
-        alias.logger = log
+        results = action.run({"ip_address": "1.2.3.4"})
 
-        lookup = IpLookup()
-        lookup.connection = connection
-        lookup.logger = log
+        expected = {
+            "ip": "1.2.3.4",
+            "riot": True,
+            "description": "Acme Inc is an example service.",
+            "name": "Acme Inc",
+            "category": "public_dns",
+            "explanation": "This IP provides a common business service.",
+            "last_updated": "2024-01-01",
+            "reference": "https://example.com",
+            "trust_level": "1",
+            "viz_url": "https://viz.greynoise.io/ip/1.2.3.4",
+        }
 
-        self.assertEqual(lookup.run(params), alias.run(params))
+        self.assertEqual(expected, results)
+        self.assertEqual("1.2.3.4", mock_get.call_args.args[0])
+        self.assertNotIn("internet_scanner_intelligence", results)
+        self.assertNotIn("business_service_intelligence", results)
+
+    @mock.patch("greynoise.GreyNoise.ip", return_value={"ip": "1.2.3.4"})
+    def test_riot_lookup_not_riot(self, _mock_get):
+        action = RiotLookup()
+        action.connection = MockConnection()
+        action.logger = logging.getLogger("Test")
+
+        results = action.run({"ip_address": "1.2.3.4"})
+
+        self.assertEqual({"ip": "1.2.3.4", "riot": False}, results)

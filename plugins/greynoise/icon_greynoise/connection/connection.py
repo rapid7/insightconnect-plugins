@@ -33,12 +33,19 @@ class Connection(insightconnect_plugin_runtime.Connection):
             resp = self.gn_client.test_connection()
 
         except RateLimitError as error:
-            raise ConnectionTestException(preset=ConnectionTestException.Preset.RATE_LIMIT, data=str(error))
+            raise ConnectionTestException(
+                preset=ConnectionTestException.Preset.RATE_LIMIT, data=str(error)
+            )
 
         except RequestFailure as error:
             if error.args[0] == 401:
-                raise ConnectionTestException(preset=ConnectionTestException.Preset.API_KEY, data=error.args[1])
+                raise ConnectionTestException(
+                    preset=ConnectionTestException.Preset.API_KEY, data=error.args[1]
+                )
             elif error.args[0] == 500:
-                raise ConnectionTestException(preset=ConnectionTestException.Preset.SERVER_ERROR, data=error.args[1])
+                raise ConnectionTestException(
+                    preset=ConnectionTestException.Preset.SERVER_ERROR,
+                    data=error.args[1],
+                )
 
         return resp

@@ -8,7 +8,9 @@ from greynoise.exceptions import RateLimitError, RequestFailure
 
 def _omit_none(value):
     if isinstance(value, dict):
-        return {key: _omit_none(item) for key, item in value.items() if item is not None}
+        return {
+            key: _omit_none(item) for key, item in value.items() if item is not None
+        }
     if isinstance(value, list):
         return [_omit_none(item) for item in value if item is not None]
     return value
@@ -17,7 +19,10 @@ def _omit_none(value):
 class QuickLookup(insightconnect_plugin_runtime.Action):
     def __init__(self):
         super(self.__class__, self).__init__(
-            name="quick_lookup", description=Component.DESCRIPTION, input=QuickLookupInput(), output=QuickLookupOutput()
+            name="quick_lookup",
+            description=Component.DESCRIPTION,
+            input=QuickLookupInput(),
+            output=QuickLookupOutput(),
         )
 
     def run(self, params={}):

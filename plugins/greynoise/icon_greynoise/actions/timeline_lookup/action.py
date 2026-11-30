@@ -46,7 +46,11 @@ class TimelineLookup(insightconnect_plugin_runtime.Action):
             )
 
         metadata = resp.get("metadata") if isinstance(resp, dict) else None
-        data = resp.get("data") if isinstance(resp, dict) and isinstance(resp.get("data"), list) else []
+        data = (
+            resp.get("data")
+            if isinstance(resp, dict) and isinstance(resp.get("data"), list)
+            else []
+        )
         output = {Output.IP: ip_address, Output.DATA: data}
         if isinstance(metadata, dict):
             output[Output.METADATA] = metadata

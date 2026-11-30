@@ -25,7 +25,10 @@ class TestGnqlQuery(TestCase):
                         "classification": "benign",
                         "actor": "Acme Inc",
                     },
-                    "business_service_intelligence": {"found": False, "trust_level": ""},
+                    "business_service_intelligence": {
+                        "found": False,
+                        "trust_level": "",
+                    },
                 }
             ],
             "request_metadata": {

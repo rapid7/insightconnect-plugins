@@ -1,5 +1,11 @@
 import insightconnect_plugin_runtime
-from .schema import CommunityLookupInput, CommunityLookupOutput, Input, Output, Component
+from .schema import (
+    CommunityLookupInput,
+    CommunityLookupOutput,
+    Input,
+    Output,
+    Component,
+)
 
 # Custom imports below
 from insightconnect_plugin_runtime.exceptions import PluginException
@@ -28,7 +34,9 @@ class CommunityLookup(insightconnect_plugin_runtime.Action):
                     assistance="Please check the IP address and try again.",
                 )
             if (resp.get("noise") or resp.get("riot")) and resp.get("last_seen"):
-                resp["last_seen"] = pendulum.parse(resp["last_seen"]).to_rfc3339_string()
+                resp["last_seen"] = pendulum.parse(
+                    resp["last_seen"]
+                ).to_rfc3339_string()
 
         except RateLimitError as error:
             raise PluginException(
@@ -49,7 +57,7 @@ class CommunityLookup(insightconnect_plugin_runtime.Action):
                 assistance="Please provide a valid public IPv4 address.",
             )
 
-        return {
+        output = {
             Output.CLASSIFICATION: resp.get("classification"),
             Output.IP: resp.get("ip"),
             Output.LAST_SEEN: resp.get("last_seen"),
@@ -59,3 +67,4 @@ class CommunityLookup(insightconnect_plugin_runtime.Action):
             Output.NOISE: resp.get("noise"),
             Output.RIOT: resp.get("riot"),
         }
+        return {key: value for key, value in output.items() if value is not None}

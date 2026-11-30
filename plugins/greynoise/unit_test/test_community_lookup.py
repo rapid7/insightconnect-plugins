@@ -9,7 +9,11 @@ from util import MockConnection, read_file_to_string
 
 
 def community_response(*_args, **_kwargs):
-    return json.loads(read_file_to_string(os.path.join(os.path.dirname(__file__), "payloads/community_ip.json")))
+    return json.loads(
+        read_file_to_string(
+            os.path.join(os.path.dirname(__file__), "payloads/community_ip.json")
+        )
+    )
 
 
 class TestCommunityLookup(TestCase):
@@ -36,3 +40,30 @@ class TestCommunityLookup(TestCase):
         self.assertNotEqual({}, results, "returns non - empty results")
         self.assertEqual(expected, results)
         self.assertEqual(mock_get.call_args.args[0], "v3/community/1.2.3.4")
+
+    @mock.patch(
+        "greynoise.GreyNoise.request",
+        return_value={
+            "ip": "1.2.3.4",
+            "noise": False,
+            "riot": False,
+            "message": "IP not observed",
+        },
+    )
+    def test_community_lookup_not_observed_omits_empty_fields(self, _mock_get):
+        action = CommunityLookup()
+        action.connection = MockConnection()
+        action.logger = logging.getLogger("Test")
+
+        results = action.run({"ip_address": "1.2.3.4"})
+
+        self.assertEqual(
+            {
+                "ip": "1.2.3.4",
+                "noise": False,
+                "riot": False,
+                "message": "IP not observed",
+            },
+            results,
+        )
+        action.output.validate(results)

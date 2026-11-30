@@ -158,8 +158,8 @@ Example output:
 
 #### Context IP Lookup
 
-This action is used to look up a routable IPv4 address with the GreyNoise IP Lookup API. Kept for existing workflows 
-that call Context IP Lookup
+This action is used to look up a routable IPv4 address with the GreyNoise IP Lookup API and return the legacy Context 
+output. Kept for existing workflows that call Context IP Lookup; use IP Lookup for the full response
 
 ##### Input
 
@@ -179,64 +179,98 @@ Example input:
 
 |Name|Type|Required|Description|Example|
 | :--- | :--- | :--- | :--- | :--- |
-|business_service_intelligence|business_service_intelligence|False|Business Service Intelligence for the IP|{'found': True, 'category': 'public_dns', 'trust_level': '1', 'name': 'Acme Inc', 'description': 'Acme Inc is an example service.', 'explanation': 'This IP provides a common business service.', 'last_updated': '2024-01-01', 'reference': 'https://example.com'}|
-|internet_scanner_intelligence|internet_scanner_intelligence|False|Internet Scanner Intelligence for the IP|{'found': True, 'actor': 'unknown', 'classification': 'suspicious', 'first_seen': '2025-10-14', 'last_seen': '2026-10-30', 'last_seen_timestamp': '2026-10-30 19:31:39', 'spoofable': True, 'vpn': False, 'vpn_service': '', 'tor': False, 'cves': [], 'callback_ips': [], 'tags': [{'id': '13503954-9a41-447f-b7a1-8f82fe2258bd', 'slug': 'snmp-protocol', 'name': 'SNMP Protocol', 'category': 'protocol', 'intention': 'unknown', 'recommend_block': False}], 'tag_volumes': [{'tag_id': '13503954-9a41-447f-b7a1-8f82fe2258bd', 'session_count': 200}], 'metadata': {'asn': 'AS14618', 'source_country': 'United States', 'organization': 'Amazon.com, Inc.', 'longitude': -77.4875, 'latitude': 39.0437}}|
+|actor|string|False|GreyNoise Actor Associated with IP|Acme, Inc|
+|bot|boolean|False|GreyNoise has identified this as a Bot|False|
+|classification|string|False|GreyNoise Classification|malicious|
+|cve|[]string|False|CVEs associated with GreyNoise Tags|["CVE-1111-1111", "CVE-2222-2222"]|
+|first_seen|date|False|First Seen By GreyNoise|2024-01-01|
 |ip|string|False|Value that was Queried|1.2.3.4|
-|viz_url|string|False|Link to GreyNoise Visualizer for IP Details|https://viz.greynoise.io/ip/1.2.3.4|
+|last_seen|string|False|Last Seen By GreyNoise|2024-01-01|
+|metadata|metadata|False|GreyNoise IP Metadata|{'asn': 'AS12345', 'category': 'isp', 'city': 'Reno', 'country': 'Brazil', 'country_code': 'BZ', 'destination_countries': ['Brazil', 'Spain'], 'destination_country_codes': ['BZ', 'ES'], 'organization': 'Acme Inc.', 'os': 'Windows XP', 'rdns': 'scanner.example.io', 'region': 'Arizona', 'sensor_count': 5, 'sensor_hits': 5, 'source_country': 'Brazil', 'source_country_code': 'BE', 'tor': False}|
+|raw_data|raw_data|False|GreyNoise IP Raw Data|{'hassh': [{'fingerprint': 'abcdefg1234567', 'port': 22}], 'ja3': [{'fingerprint': 'abcdefg1234567', 'port': 22}], 'scan': [{'port': 22, 'protocol': 'TCP'}], 'web': {'paths': ['/', '/robots.txt'], 'useragents': ['user-agent']}}|
+|seen|boolean|False|Has this IP been Seen by GreyNoise|True|
+|spoofable|boolean|False|IP address may be spoofed|False|
+|tags|[]string|False|GreyNoise Tags Associated with IP|["Tag 1", "Tag2"]|
+|viz_url|string|False|Link to GreyNoise Visualizer for IP Details|https://viz.greynoise.io/ip/1.1.1.1|
+|vpn|boolean|False|GreyNoise has identified this as a VPN|False|
+|vpn_service|string|False|Name of VPN Service|My VPN|
   
 Example output:
 
 ```
 {
-  "business_service_intelligence": {
-    "category": "public_dns",
-    "description": "Acme Inc is an example service.",
-    "explanation": "This IP provides a common business service.",
-    "found": true,
-    "last_updated": "2024-01-01",
-    "name": "Acme Inc",
-    "reference": "https://example.com",
-    "trust_level": "1"
-  },
-  "internet_scanner_intelligence": {
-    "actor": "unknown",
-    "callback_ips": [],
-    "classification": "suspicious",
-    "cves": [],
-    "first_seen": "2025-10-14",
-    "found": true,
-    "last_seen": "2026-10-30",
-    "last_seen_timestamp": "2026-10-30 19:31:39",
-    "metadata": {
-      "asn": "AS14618",
-      "latitude": 39.0437,
-      "longitude": -77.4875,
-      "organization": "Amazon.com, Inc.",
-      "source_country": "United States"
-    },
-    "spoofable": true,
-    "tag_volumes": [
-      {
-        "session_count": 200,
-        "tag_id": "13503954-9a41-447f-b7a1-8f82fe2258bd"
-      }
-    ],
-    "tags": [
-      {
-        "category": "protocol",
-        "id": "13503954-9a41-447f-b7a1-8f82fe2258bd",
-        "intention": "unknown",
-        "name": "SNMP Protocol",
-        "recommend_block": false,
-        "slug": "snmp-protocol"
-      }
-    ],
-    "tor": false,
-    "vpn": false,
-    "vpn_service": ""
-  },
+  "actor": "Acme, Inc",
+  "bot": false,
+  "classification": "malicious",
+  "cve": [
+    "CVE-1111-1111",
+    "CVE-2222-2222"
+  ],
+  "first_seen": "2024-01-01",
   "ip": "1.2.3.4",
-  "viz_url": "https://viz.greynoise.io/ip/1.2.3.4"
+  "last_seen": "2024-01-01",
+  "metadata": {
+    "asn": "AS12345",
+    "category": "isp",
+    "city": "Reno",
+    "country": "Brazil",
+    "country_code": "BZ",
+    "destination_countries": [
+      "Brazil",
+      "Spain"
+    ],
+    "destination_country_codes": [
+      "BZ",
+      "ES"
+    ],
+    "organization": "Acme Inc.",
+    "os": "Windows XP",
+    "rdns": "scanner.example.io",
+    "region": "Arizona",
+    "sensor_count": 5,
+    "sensor_hits": 5,
+    "source_country": "Brazil",
+    "source_country_code": "BE",
+    "tor": false
+  },
+  "raw_data": {
+    "hassh": [
+      {
+        "fingerprint": "abcdefg1234567",
+        "port": 22
+      }
+    ],
+    "ja3": [
+      {
+        "fingerprint": "abcdefg1234567",
+        "port": 22
+      }
+    ],
+    "scan": [
+      {
+        "port": 22,
+        "protocol": "TCP"
+      }
+    ],
+    "web": {
+      "paths": [
+        "/",
+        "/robots.txt"
+      ],
+      "useragents": [
+        "user-agent"
+      ]
+    }
+  },
+  "seen": true,
+  "spoofable": false,
+  "tags": [
+    "Tag 1",
+    "Tag2"
+  ],
+  "viz_url": "https://viz.greynoise.io/ip/1.1.1.1",
+  "vpn": false,
+  "vpn_service": "My VPN"
 }
 ```
 
@@ -264,14 +298,14 @@ Example input:
 | :--- | :--- | :--- | :--- | :--- |
 |category|string|False|Tag Category|activity|
 |created_at|string|False|The date the tag was added to GreyNoise tag library|2024-01-01|
-|cves|[]string|False|CVEs associate with Tag|CVE-2020-1234,CVE-1241-23521|
+|cves|[]string|False|CVEs associate with Tag|["CVE-2020-1234", "CVE-1241-23521"]|
 |description|string|False|Description of the Tag|This is a tag description|
 |id|string|False|The unique ID for the tag|aa-bb-cc-dd|
 |intention|string|False|Tag Intention|malicious|
 |label|string|False|The unique label for the tag|BINGBOT_SCANNER|
 |name|string|False|Name of GreyNoise Tag|BingBot|
 |recommend_block|boolean|False|GreyNoise Recommends Blocking IPs associated with this Tag|False|
-|references|[]string|False|References|https://thisisareference.url|
+|references|[]string|False|References|["https://thisisareference.url"]|
 |related_tags|[]related_tag|False|Tags that are related to this tag|[{"id": "da78f2eb-fe6b-4e84-913c-cdab4ff067c2", "name": "Oracle WebLogic RCE CVE-2020-14882", "intention": "malicious", "category": "activity", "slug": "oracle-weblogic-rce-cve-2020-14882"}]|
 |slug|string|False|The unique slug for the tag|bingbot-scanner|
   
@@ -281,14 +315,19 @@ Example output:
 {
   "category": "activity",
   "created_at": "2024-01-01",
-  "cves": "CVE-2020-1234,CVE-1241-23521",
+  "cves": [
+    "CVE-2020-1234",
+    "CVE-1241-23521"
+  ],
   "description": "This is a tag description",
   "id": "aa-bb-cc-dd",
   "intention": "malicious",
   "label": "BINGBOT_SCANNER",
   "name": "BingBot",
   "recommend_block": false,
-  "references": "https://thisisareference.url",
+  "references": [
+    "https://thisisareference.url"
+  ],
   "related_tags": [
     {
       "category": "activity",
@@ -487,8 +526,8 @@ Example output:
 
 #### RIOT IP Lookup
 
-This action is used to look up a routable IPv4 address and return Internet Scanner Intelligence and Business Service 
-Intelligence. Kept for existing workflows that call RIOT IP Lookup
+This action is used to look up a routable IPv4 address with the GreyNoise IP Lookup API and return the legacy RIOT 
+output. Kept for existing workflows that call RIOT IP Lookup; use IP Lookup for the full response
 
 ##### Input
 
@@ -508,64 +547,31 @@ Example input:
 
 |Name|Type|Required|Description|Example|
 | :--- | :--- | :--- | :--- | :--- |
-|business_service_intelligence|business_service_intelligence|False|Business Service Intelligence for the IP|{'found': True, 'category': 'public_dns', 'trust_level': '1', 'name': 'Acme Inc', 'description': 'Acme Inc is an example service.', 'explanation': 'This IP provides a common business service.', 'last_updated': '2024-01-01', 'reference': 'https://example.com'}|
-|internet_scanner_intelligence|internet_scanner_intelligence|False|Internet Scanner Intelligence for the IP|{'found': True, 'actor': 'unknown', 'classification': 'suspicious', 'first_seen': '2025-10-14', 'last_seen': '2026-10-30', 'last_seen_timestamp': '2026-10-30 19:31:39', 'spoofable': True, 'vpn': False, 'vpn_service': '', 'tor': False, 'cves': [], 'callback_ips': [], 'tags': [{'id': '13503954-9a41-447f-b7a1-8f82fe2258bd', 'slug': 'snmp-protocol', 'name': 'SNMP Protocol', 'category': 'protocol', 'intention': 'unknown', 'recommend_block': False}], 'tag_volumes': [{'tag_id': '13503954-9a41-447f-b7a1-8f82fe2258bd', 'session_count': 200}], 'metadata': {'asn': 'AS14618', 'source_country': 'United States', 'organization': 'Amazon.com, Inc.', 'longitude': -77.4875, 'latitude': 39.0437}}|
+|category|string|False|RIOT Category IP is part of|cdn|
+|description|string|False|Description of the IP service|Acme Inc is just an example.|
+|explanation|string|False|Explanation for why this is likely a common service|This is an explanation.|
 |ip|string|False|Value that was Queried|1.2.3.4|
-|viz_url|string|False|Link to GreyNoise Visualizer for IP Details|https://viz.greynoise.io/ip/1.2.3.4|
+|last_updated|date|False|Last time this IP was updated in RIOT dataset|2024-01-01|
+|name|string|False|Vendor Name IP belongs to|Acme Inc.|
+|reference|string|False|Additional reference information|http://one.one.one.one|
+|riot|boolean|False|Defines if IP is part of GreyNoise RIOT dataset|True|
+|trust_level|string|False|IP Trust Level information|1|
+|viz_url|string|False|Link to GreyNoise Visualizer for IP Details|https://viz.greynoise.io/ip/1.1.1.1|
   
 Example output:
 
 ```
 {
-  "business_service_intelligence": {
-    "category": "public_dns",
-    "description": "Acme Inc is an example service.",
-    "explanation": "This IP provides a common business service.",
-    "found": true,
-    "last_updated": "2024-01-01",
-    "name": "Acme Inc",
-    "reference": "https://example.com",
-    "trust_level": "1"
-  },
-  "internet_scanner_intelligence": {
-    "actor": "unknown",
-    "callback_ips": [],
-    "classification": "suspicious",
-    "cves": [],
-    "first_seen": "2025-10-14",
-    "found": true,
-    "last_seen": "2026-10-30",
-    "last_seen_timestamp": "2026-10-30 19:31:39",
-    "metadata": {
-      "asn": "AS14618",
-      "latitude": 39.0437,
-      "longitude": -77.4875,
-      "organization": "Amazon.com, Inc.",
-      "source_country": "United States"
-    },
-    "spoofable": true,
-    "tag_volumes": [
-      {
-        "session_count": 200,
-        "tag_id": "13503954-9a41-447f-b7a1-8f82fe2258bd"
-      }
-    ],
-    "tags": [
-      {
-        "category": "protocol",
-        "id": "13503954-9a41-447f-b7a1-8f82fe2258bd",
-        "intention": "unknown",
-        "name": "SNMP Protocol",
-        "recommend_block": false,
-        "slug": "snmp-protocol"
-      }
-    ],
-    "tor": false,
-    "vpn": false,
-    "vpn_service": ""
-  },
+  "category": "cdn",
+  "description": "Acme Inc is just an example.",
+  "explanation": "This is an explanation.",
   "ip": "1.2.3.4",
-  "viz_url": "https://viz.greynoise.io/ip/1.2.3.4"
+  "last_updated": "2024-01-01",
+  "name": "Acme Inc.",
+  "reference": "http://one.one.one.one",
+  "riot": true,
+  "trust_level": 1,
+  "viz_url": "https://viz.greynoise.io/ip/1.1.1.1"
 }
 ```
 
@@ -718,7 +724,7 @@ This trigger is used to query a list of IPs in GreyNoise based on IP List every 
 |Name|Type|Default|Required|Description|Enum|Example|Placeholder|Tooltip|
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 |interval|integer|3600|True|How frequently, in seconds, to check the IP list|None|3600|None|None|
-|ip_list|[]string|None|True|List of IP Addresses or CIDR blocks to check for scanning activity|None|[1.2.3.4,5.2.3.0/24]|None|None|
+|ip_list|[]string|None|True|List of IP Addresses or CIDR blocks to check for scanning activity|None|["1.2.3.4", "5.2.3.0/24"]|None|None|
 |lookback_days|integer|1|True|Number of Days to look back for scanning activity. Recommended "1", Max "90"|None|1|None|None|
   
 Example input:
@@ -726,7 +732,10 @@ Example input:
 ```
 {
   "interval": 3600,
-  "ip_list": "[1.2.3.4,5.2.3.0/24]",
+  "ip_list": [
+    "1.2.3.4",
+    "5.2.3.0/24"
+  ],
   "lookback_days": 1
 }
 ```
@@ -735,13 +744,16 @@ Example input:
 
 |Name|Type|Required|Description|Example|
 | :--- | :--- | :--- | :--- | :--- |
-|alert_ip_list|[]string|False|The list of IPs that were found scanning|1.2.3.4,5.2.3.5|
+|alert_ip_list|[]string|False|The list of IPs that were found scanning|["1.2.3.4", "5.2.3.5"]|
   
 Example output:
 
 ```
 {
-  "alert_ip_list": "1.2.3.4,5.2.3.5"
+  "alert_ip_list": [
+    "1.2.3.4",
+    "5.2.3.5"
+  ]
 }
 ```
 ### Tasks
@@ -900,32 +912,6 @@ Example output:
 |User Agents|[]string|None|False|HTTP user agents observed on this day|["Mozilla/5.0"]|
 |Web Paths|[]string|None|False|HTTP paths observed on this day|["/"]|
   
-**timeline_activity**
-
-|Name|Type|Default|Required|Description|Example|
-| :--- | :--- | :--- | :--- | :--- | :--- |
-|ASN|string|None|False|ASN|AS12345|
-|Category|string|None|False|Category|isp|
-|City|string|None|False|City|Seattle|
-|GreyNoise Classification|string|None|False|GreyNoise Classification|benign|
-|Country|string|None|False|Country|Spain|
-|Country Code|string|None|False|Country Code|ES|
-|Destinations|[]destinations|None|False|Destinations|None|
-|HASSH Fingerprints|[]string|None|False|HASSH Fingerprints|["asdfa1412", "asasdf2125"]|
-|HTTP Web Paths|[]string|None|False|HTTP Web Paths|["/", "/robots.txt"]|
-|HTTP User Agents|[]string|None|False|HTTP User Agents|["/", "/robots.txt"]|
-|JA3 Fingerprints|[]string|None|False|JA3 Fingerprints|["abasdfas", "abasdfasdf"]|
-|Organization|string|None|False|Organization|Acme Inc|
-|Protocols|[]protocols|None|False|Destinations|None|
-|rDNS|string|None|False|rDNS|scanner.acme.io|
-|Region|string|None|False|Region|Arizona|
-|Spoofable|boolean|None|False|Spoofable|False|
-|Tags|[]tags|None|False|Tags|None|
-|Event Timestamp|date|None|False|Event Timestamp|2020-07-08T17:15:10Z|
-|Tor Exit Node|boolean|None|False|Tor Exit Node|False|
-|VPN|boolean|None|False|VPN|False|
-|VPN Service|string|None|False|VPN Service|VPN Name|
-  
 **destinations**
 
 |Name|Type|Default|Required|Description|Example|
@@ -956,6 +942,32 @@ Example output:
 |Tag References|[]string|None|False|Reference links associated with the tag|["https://datatracker.ietf.org/doc/html/rfc1157"]|
 |Tag Slug|string|None|False|URL-safe slug for the tag|snmp-protocol|
 |Tag Updated At|string|None|False|When the tag was last updated|2026-03-12T16:28:32Z|
+  
+**timeline_activity**
+
+|Name|Type|Default|Required|Description|Example|
+| :--- | :--- | :--- | :--- | :--- | :--- |
+|ASN|string|None|False|ASN|AS12345|
+|Category|string|None|False|Category|isp|
+|City|string|None|False|City|Seattle|
+|GreyNoise Classification|string|None|False|GreyNoise Classification|benign|
+|Country|string|None|False|Country|Spain|
+|Country Code|string|None|False|Country Code|ES|
+|Destinations|[]destinations|None|False|Destinations|None|
+|HASSH Fingerprints|[]string|None|False|HASSH Fingerprints|["asdfa1412", "asasdf2125"]|
+|HTTP Web Paths|[]string|None|False|HTTP Web Paths|["/", "/robots.txt"]|
+|HTTP User Agents|[]string|None|False|HTTP User Agents|["/", "/robots.txt"]|
+|JA3 Fingerprints|[]string|None|False|JA3 Fingerprints|["abasdfas", "abasdfasdf"]|
+|Organization|string|None|False|Organization|Acme Inc|
+|Protocols|[]protocols|None|False|Destinations|None|
+|rDNS|string|None|False|rDNS|scanner.acme.io|
+|Region|string|None|False|Region|Arizona|
+|Spoofable|boolean|None|False|Spoofable|False|
+|Tags|[]tags|None|False|Tags|None|
+|Event Timestamp|date|None|False|Event Timestamp|2020-07-08T17:15:10Z|
+|Tor Exit Node|boolean|None|False|Tor Exit Node|False|
+|VPN|boolean|None|False|VPN|False|
+|VPN Service|string|None|False|VPN Service|VPN Name|
   
 **related_tag**
 
@@ -1138,7 +1150,7 @@ Example output:
 
 # Version History
 
-* 3.0.0 - Upgrade GreyNoise SDK v3.1.0 | Add `ip_lookup` and `callback_ip_lookup` | Keep `context_lookup` and `riot_lookup` as aliases that call `ip_lookup` | Update `quick_lookup`, `gnql_query`, `get_tag_details`, and `monitor_ips_in_greynoise` for the v3 API | Remove `similar_lookup` | Updated SDK to the latest version (6.6.1)
+* 3.0.0 - Upgrade GreyNoise SDK v3.2.1 | Add `ip_lookup` and `callback_ip_lookup` | Keep `context_lookup` and `riot_lookup` as aliases that call `ip_lookup` and map the response to their original outputs | Update `quick_lookup`, `gnql_query`, `get_tag_details`, and `monitor_ips_in_greynoise` for the v3 API | Remove `similar_lookup` | Updated SDK to the latest version (6.6.1)
 * 2.0.0 - Upgrade GreyNoise SDK v2.3.0 | Fix Action Outputs | New actions:`vulnerability_lookup`, `timeline_lookup`, `similar_lookup` | New trigger: `greynoise_alert`
 * 1.0.1 - Fix bug with connection parameters
 * 1.0.0 - Initial plugin.

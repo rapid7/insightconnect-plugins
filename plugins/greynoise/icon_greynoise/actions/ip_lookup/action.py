@@ -8,7 +8,9 @@ from greynoise.exceptions import RateLimitError, RequestFailure
 
 def _omit_none(value):
     if isinstance(value, dict):
-        return {key: _omit_none(item) for key, item in value.items() if item is not None}
+        return {
+            key: _omit_none(item) for key, item in value.items() if item is not None
+        }
     if isinstance(value, list):
         return [_omit_none(item) for item in value if item is not None]
     return value

@@ -1,5 +1,11 @@
 import insightconnect_plugin_runtime
-from .schema import CallbackIpLookupInput, CallbackIpLookupOutput, Input, Output, Component
+from .schema import (
+    CallbackIpLookupInput,
+    CallbackIpLookupOutput,
+    Input,
+    Output,
+    Component,
+)
 
 # Custom imports below
 from insightconnect_plugin_runtime.exceptions import PluginException
@@ -22,7 +28,9 @@ class CallbackIpLookup(insightconnect_plugin_runtime.Action):
         # END INPUT BINDING - DO NOT REMOVE
 
         try:
-            resp = self.connection.gn_client.callback_ip(ip_address, source_workspace=source_workspace)
+            resp = self.connection.gn_client.callback_ip(
+                ip_address, source_workspace=source_workspace
+            )
 
         except RateLimitError as error:
             raise PluginException(

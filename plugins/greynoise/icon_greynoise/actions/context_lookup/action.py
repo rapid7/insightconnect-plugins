@@ -3,6 +3,7 @@ from .schema import ContextLookupInput, ContextLookupOutput, Component
 
 # Custom imports below
 from icon_greynoise.actions.ip_lookup.action import IpLookup
+from icon_greynoise.util.legacy_mapping import map_to_context_output
 
 
 class ContextLookup(insightconnect_plugin_runtime.Action):
@@ -18,4 +19,4 @@ class ContextLookup(insightconnect_plugin_runtime.Action):
         lookup = IpLookup()
         lookup.connection = self.connection
         lookup.logger = self.logger
-        return lookup.run(params)
+        return map_to_context_output(lookup.run(params))

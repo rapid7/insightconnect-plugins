@@ -42,7 +42,7 @@ class GetTagDetails(insightconnect_plugin_runtime.Action):
         if not output:
             output = {"name": tag_name, "description": "Tag Not Found"}
 
-        return {
+        output = {
             Output.CATEGORY: output.get("category"),
             Output.CREATED_AT: output.get("created_at"),
             Output.CVES: output.get("cves"),
@@ -56,3 +56,4 @@ class GetTagDetails(insightconnect_plugin_runtime.Action):
             Output.RELATED_TAGS: output.get("related_tags"),
             Output.SLUG: output.get("slug"),
         }
+        return {key: value for key, value in output.items() if value is not None}
