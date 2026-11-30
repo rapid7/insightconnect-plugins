@@ -1,7 +1,7 @@
 {
-	"spec": "af1a77772f22a0a7bd3355ae6ef173de",
-	"manifest": "36cfe7a9edc50d20113eb8c7000cf9d8",
-	"setup": "6fcc94a02f46f1f26784b8a37f5a0e9a",
+	"spec": "0b9dffaf930c1920364c0b4743e62e84",
+	"manifest": "82f1c8793f6a67a897cf6c16e0c7fe22",
+	"setup": "91d5c53bf99e3de99d77f7c26b840242",
 	"schemas": [
 		{
 			"identifier": "configuration_commands/schema.py",
