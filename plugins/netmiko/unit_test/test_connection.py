@@ -39,9 +39,7 @@ class TestConnection(TestCase):
                 with patch("komand_netmiko.connection.connection.path.expanduser", return_value=home):
                     self.connection.client()
 
-                # netmiko 4 ignores global_delay_factor in send_command unless delay_factor_compat is set
                 self.assertEqual(mock_connect_handler.call_args.kwargs["global_delay_factor"], 4)
-                self.assertTrue(mock_connect_handler.call_args.kwargs["delay_factor_compat"])
                 logged = str(self.connection.logger.mock_calls)
                 self.assertNotIn(PASSWORD, logged)
                 self.assertNotIn("connection-key", logged)

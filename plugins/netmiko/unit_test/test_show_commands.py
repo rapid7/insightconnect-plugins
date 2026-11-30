@@ -35,6 +35,7 @@ class TestShowCommands(TestCase):
         }
 
         self.assertEqual(result, expected_response)
+        self.mock_client().send_command.assert_called_once_with(self.params[Input.COMMAND], read_timeout=400)
 
     def test_show_commands_error_detail(self):
         errors = (

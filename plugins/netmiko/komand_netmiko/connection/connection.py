@@ -36,7 +36,6 @@ class Connection(insightconnect_plugin_runtime.Connection):
             "secret": params.get(Input.SECRET).get("secretKey"),
             "allow_agent": True,
             "global_delay_factor": 4,
-            "delay_factor_compat": True,
         }
         self.device_connect = ConnectHandler(**device)
         return self.device_connect
@@ -51,7 +50,6 @@ class Connection(insightconnect_plugin_runtime.Connection):
             "port": params.get(Input.PORT),
             "secret": params.get(Input.SECRET).get("secretKey"),
             "global_delay_factor": 4,
-            "delay_factor_compat": True,
         }
         self.device_connect = ConnectHandler(**device)
         return self.device_connect
