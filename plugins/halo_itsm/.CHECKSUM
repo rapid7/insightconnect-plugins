@@ -1,5 +1,5 @@
 {
-	"spec": "c4c7340f47e588291c0bd54b534c4146",
+	"spec": "45eaf395b05652bb6502002dabaeb35b",
 	"manifest": "21c9eabb90e87d62d31888b83085a5b5",
 	"setup": "ddad1bb0a09956ecaa7ab9bb9b587c7b",
 	"schemas": [
@@ -9,7 +9,7 @@
 		},
 		{
 			"identifier": "attach_file_to_ticket/schema.py",
-			"hash": "4a5b2eda5b561a0ad33e7ca3926d79bd"
+			"hash": "532abb2e8b7f57e45c90c77800ae6ddc"
 		},
 		{
 			"identifier": "create_ticket/schema.py",

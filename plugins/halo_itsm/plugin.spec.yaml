@@ -7,7 +7,7 @@ description: Halo ITSM is a cloud-based IT Service Management platform that prov
   ticket management, asset tracking, and service desk capabilities
 version: 1.0.0
 connection_version: 1
-supported_versions: ["2025-07-10"]
+supported_versions: ["2.250.102"]
 vendor: rapid7
 support: rapid7
 cloud_ready: true
@@ -565,19 +565,6 @@ actions:
         type: bytes
         required: true
         example: VGhpcyBpcyBhIHRlc3QgZmlsZQ==
-      note:
-        title: Note
-        description: 'Not sent to Halo (attachment records have no note). Kept so existing workflows still import; use Add Action to Ticket to add a note'
-        type: string
-        required: false
-        example: Attaching error log for reference
-      hiddenfromuser:
-        title: Hidden from User
-        description: 'Not sent to Halo (attachment records have no hidden flag). Kept so existing workflows still import; use Add Action to Ticket to add a hidden note'
-        type: boolean
-        required: false
-        default: false
-        example: false
     output:
       action:
         title: Action

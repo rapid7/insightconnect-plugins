@@ -18,7 +18,7 @@ Halo ITSM is a cloud-based IT Service Management platform that provides ticket m
 
 # Supported Product Versions
 
-* 2025-07-10
+* 2.250.102
 
 # Documentation
 
@@ -110,8 +110,6 @@ account needs permission to update the ticket
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 |content|bytes|None|True|Base64-encoded content of the file to attach|None|VGhpcyBpcyBhIHRlc3QgZmlsZQ==|None|None|
 |filename|string|None|True|Name of the file to attach (e.g. screenshot.png)|None|error_log.txt|None|None|
-|hiddenfromuser|boolean|False|False|Not sent to Halo (attachment records have no hidden flag). Kept so existing workflows still import; use Add Action to Ticket to add a hidden note|None|False|None|None|
-|note|string|None|False|Not sent to Halo (attachment records have no note). Kept so existing workflows still import; use Add Action to Ticket to add a note|None|Attaching error log for reference|None|None|
 |ticket_id|integer|None|True|ID of the ticket to attach the file to|None|1234|None|None|
   
 Example input:
@@ -120,8 +118,6 @@ Example input:
 {
   "content": "VGhpcyBpcyBhIHRlc3QgZmlsZQ==",
   "filename": "error_log.txt",
-  "hiddenfromuser": false,
-  "note": "Attaching error log for reference",
   "ticket_id": 1234
 }
 ```

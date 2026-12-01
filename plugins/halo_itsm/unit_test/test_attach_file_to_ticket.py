@@ -68,19 +68,10 @@ class TestAttachFileToTicket(TestCase):
 
     @patch("requests.post", return_value=token_response())
     @patch("requests.request", return_value=MockResponse(201, [RAW_ATTACHMENT]))
-    def test_attach_file_to_ticket_accepts_but_does_not_send_note_and_hidden_flag(
+    def test_attach_file_to_ticket_sends_only_the_ticket_the_name_and_the_data(
         self, mock_request: MagicMock, _mock_post: MagicMock
     ) -> None:
-        # Existing workflows still pass both; Halo attachments have neither
-        self.action.run(
-            {
-                "ticket_id": 101,
-                "filename": "report.txt",
-                "content": CONTENT,
-                "note": "Full list",
-                "hiddenfromuser": True,
-            }
-        )
+        self.action.run({"ticket_id": 101, "filename": "report.txt", "content": CONTENT})
 
         self.assertEqual({"ticket_id", "filename", "data_base64"}, set(mock_request.call_args.kwargs["json"][0].keys()))
 

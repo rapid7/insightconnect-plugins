@@ -10,8 +10,6 @@ class Component:
 class Input:
     CONTENT = "content"
     FILENAME = "filename"
-    HIDDENFROMUSER = "hiddenfromuser"
-    NOTE = "note"
     TICKET_ID = "ticket_id"
 
 
@@ -38,19 +36,6 @@ class AttachFileToTicketInput(insightconnect_plugin_runtime.Input):
       "title": "Filename",
       "description": "Name of the file to attach (e.g. screenshot.png)",
       "order": 2
-    },
-    "hiddenfromuser": {
-      "type": "boolean",
-      "title": "Hidden from User",
-      "description": "Not sent to Halo (attachment records have no hidden flag). Kept so existing workflows still import; use Add Action to Ticket to add a hidden note",
-      "default": false,
-      "order": 5
-    },
-    "note": {
-      "type": "string",
-      "title": "Note",
-      "description": "Not sent to Halo (attachment records have no note). Kept so existing workflows still import; use Add Action to Ticket to add a note",
-      "order": 4
     },
     "ticket_id": {
       "type": "integer",
