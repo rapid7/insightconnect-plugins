@@ -16,7 +16,7 @@ class TestUpdateTicket(TestCase):
         self.action = Util.default_connector(UpdateTicket())
 
     @patch("requests.post", return_value=token_response())
-    @patch("requests.Session.request", return_value=MockResponse(200, [RAW_TICKET]))
+    @patch("requests.request", return_value=MockResponse(200, [RAW_TICKET]))
     def test_update_ticket(self, mock_request: MagicMock, _mock_post: MagicMock) -> None:
         result = self.action.run({"ticket_id": 101, "summary": "Server is unresponsive", "status_id": 2, "impact": 0})
 

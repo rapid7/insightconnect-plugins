@@ -21,8 +21,6 @@ class HaloItsmApi:
         self.client_secret = client_secret
         self.tenant = tenant
         self.logger = logger
-        self.session = requests.Session()
-        self.session.headers.update({"Content-Type": "application/json", "Accept": "application/json"})
         self._access_token = None
 
     def _authenticate(self) -> None:
@@ -74,7 +72,6 @@ class HaloItsmApi:
                 assistance="Verify the API application configuration in Halo ITSM.",
                 data=response.text,
             )
-        self.session.headers.update({"Authorization": f"Bearer {self._access_token}"})
 
     def _ensure_authenticated(self) -> None:
         """Ensure we have a valid access token before making requests."""
@@ -89,8 +86,13 @@ class HaloItsmApi:
         json_data: Optional[Union[Dict[str, Any], List[Dict[str, Any]]]] = None,
     ) -> requests.Response:
         """Send one request and turn a transport error into a PluginException."""
+        headers = {
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "Authorization": f"Bearer {self._access_token}",
+        }
         try:
-            return self.session.request(method, url, timeout=TIMEOUT, params=params, json=json_data)
+            return requests.request(method, url, headers=headers, timeout=TIMEOUT, params=params, json=json_data)
         except requests.exceptions.Timeout:
             raise PluginException(preset=PluginException.Preset.TIMEOUT)
         except requests.exceptions.ConnectionError as error:

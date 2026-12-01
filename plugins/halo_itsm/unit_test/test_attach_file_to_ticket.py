@@ -21,7 +21,7 @@ class TestAttachFileToTicket(TestCase):
         self.action = Util.default_connector(AttachFileToTicket())
 
     @patch("requests.post", return_value=token_response())
-    @patch("requests.Session.request", return_value=MockResponse(201, [RAW_ATTACHMENT]))
+    @patch("requests.request", return_value=MockResponse(201, [RAW_ATTACHMENT]))
     def test_attach_file_to_ticket(self, mock_request: MagicMock, _mock_post: MagicMock) -> None:
         result = self.action.run({"ticket_id": 101, "filename": "report.txt", "content": CONTENT})
 
@@ -34,7 +34,7 @@ class TestAttachFileToTicket(TestCase):
         )
 
     @patch("requests.post", return_value=token_response())
-    @patch("requests.Session.request", return_value=MockResponse(201, [RAW_ATTACHMENT]))
+    @patch("requests.request", return_value=MockResponse(201, [RAW_ATTACHMENT]))
     def test_attach_file_to_ticket_unknown_type_is_octet_stream(
         self, mock_request: MagicMock, _mock_post: MagicMock
     ) -> None:
@@ -44,7 +44,7 @@ class TestAttachFileToTicket(TestCase):
         self.assertEqual(f"data:application/octet-stream;base64,{CONTENT}", sent)
 
     @patch("requests.post", return_value=token_response())
-    @patch("requests.Session.request", return_value=MockResponse(201, [RAW_ATTACHMENT]))
+    @patch("requests.request", return_value=MockResponse(201, [RAW_ATTACHMENT]))
     def test_attach_file_to_ticket_strips_line_breaks(self, mock_request: MagicMock, _mock_post: MagicMock) -> None:
         # The CSV plugin wraps its base64 every 76 characters; Halo rejects the line breaks
         wrapped = base64.encodebytes(b"x" * 200).decode("ascii")
@@ -57,7 +57,7 @@ class TestAttachFileToTicket(TestCase):
         self.assertEqual(f"data:text/plain;base64,{unwrapped}", sent)
 
     @patch("requests.post", return_value=token_response())
-    @patch("requests.Session.request", return_value=MockResponse(201, [RAW_ATTACHMENT]))
+    @patch("requests.request", return_value=MockResponse(201, [RAW_ATTACHMENT]))
     def test_attach_file_to_ticket_keeps_a_data_uri_header(
         self, mock_request: MagicMock, _mock_post: MagicMock
     ) -> None:
@@ -67,7 +67,7 @@ class TestAttachFileToTicket(TestCase):
         self.assertEqual(f"data:text/csv;base64,{CONTENT}", sent)
 
     @patch("requests.post", return_value=token_response())
-    @patch("requests.Session.request", return_value=MockResponse(201, [RAW_ATTACHMENT]))
+    @patch("requests.request", return_value=MockResponse(201, [RAW_ATTACHMENT]))
     def test_attach_file_to_ticket_accepts_but_does_not_send_note_and_hidden_flag(
         self, mock_request: MagicMock, _mock_post: MagicMock
     ) -> None:
@@ -84,7 +84,7 @@ class TestAttachFileToTicket(TestCase):
 
         self.assertEqual({"ticket_id", "filename", "data_base64"}, set(mock_request.call_args.kwargs["json"][0].keys()))
 
-    @patch("requests.Session.request")
+    @patch("requests.request")
     @patch("requests.post", return_value=token_response())
     def test_attach_file_to_ticket_rejects_invalid_base64(self, _mock_post: MagicMock, mock_request: MagicMock) -> None:
         with self.assertRaises(PluginException) as context:

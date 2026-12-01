@@ -26,7 +26,7 @@ class TestConnection(TestCase):
         self.connection = Connection()
         self.connection.logger = logging.getLogger(LOGGER_NAME)
 
-    @patch("requests.Session.request", return_value=MockResponse(200, {"tickets": []}))
+    @patch("requests.request", return_value=MockResponse(200, {"tickets": []}))
     @patch("requests.post", return_value=token_response())
     def test_connection_test(self, mock_post: MagicMock, mock_request: MagicMock) -> None:
         self.connection.connect(PARAMS)
@@ -42,7 +42,7 @@ class TestConnection(TestCase):
         self.assertEqual(("GET", f"{BASE_URL}/api/tickets"), mock_request.call_args.args)
         self.assertEqual({"count": 1}, mock_request.call_args.kwargs["params"])
 
-    @patch("requests.Session.request", return_value=MockResponse(200, {"tickets": []}))
+    @patch("requests.request", return_value=MockResponse(200, {"tickets": []}))
     @patch("requests.post", return_value=token_response())
     def test_connection_without_tenant_sends_no_tenant(self, mock_post: MagicMock, _mock_request: MagicMock) -> None:
         self.connection.connect({**PARAMS, "tenant": ""})

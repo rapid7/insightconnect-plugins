@@ -17,7 +17,7 @@ class TestGetTicket(TestCase):
         self.action = Util.default_connector(GetTicket())
 
     @patch("requests.post", return_value=token_response())
-    @patch("requests.Session.request", return_value=MockResponse(200, RAW_TICKET))
+    @patch("requests.request", return_value=MockResponse(200, RAW_TICKET))
     def test_get_ticket(self, mock_request: MagicMock, _mock_post: MagicMock) -> None:
         result = self.action.run({"ticket_id": 101})
 
@@ -25,7 +25,7 @@ class TestGetTicket(TestCase):
         self.assertEqual(("GET", f"{BASE_URL}/api/tickets/101"), mock_request.call_args.args)
 
     @patch("requests.post", return_value=token_response())
-    @patch("requests.Session.request", return_value=MockResponse(404, text="not found"))
+    @patch("requests.request", return_value=MockResponse(404, text="not found"))
     def test_get_ticket_not_found(self, _mock_request: MagicMock, _mock_post: MagicMock) -> None:
         with self.assertRaises(PluginException) as context:
             self.action.run({"ticket_id": 999})

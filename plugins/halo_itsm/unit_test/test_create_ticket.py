@@ -17,7 +17,7 @@ class TestCreateTicket(TestCase):
         self.action = Util.default_connector(CreateTicket())
 
     @patch("requests.post", return_value=token_response())
-    @patch("requests.Session.request", return_value=MockResponse(201, [RAW_TICKET]))
+    @patch("requests.request", return_value=MockResponse(201, [RAW_TICKET]))
     def test_create_ticket(self, mock_request: MagicMock, _mock_post: MagicMock) -> None:
         params = {
             "summary": "Server is unresponsive",
@@ -34,7 +34,7 @@ class TestCreateTicket(TestCase):
         self.assertEqual([params], mock_request.call_args.kwargs["json"])
 
     @patch("requests.post", return_value=token_response())
-    @patch("requests.Session.request", return_value=MockResponse(201, [RAW_TICKET]))
+    @patch("requests.request", return_value=MockResponse(201, [RAW_TICKET]))
     def test_create_ticket_leaves_out_empty_and_zero_values(
         self, mock_request: MagicMock, _mock_post: MagicMock
     ) -> None:
@@ -61,7 +61,7 @@ class TestCreateTicket(TestCase):
         )
 
     @patch("requests.post", return_value=token_response())
-    @patch("requests.Session.request", return_value=MockResponse(201, [RAW_TICKET]))
+    @patch("requests.request", return_value=MockResponse(201, [RAW_TICKET]))
     def test_create_ticket_does_not_log_the_summary(self, _mock_request: MagicMock, _mock_post: MagicMock) -> None:
         with self.assertLogs(LOGGER_NAME, level="INFO") as captured:
             self.action.run({"summary": "Confidential summary text", "tickettype_id": 1})
@@ -69,7 +69,7 @@ class TestCreateTicket(TestCase):
         self.assertNotIn("Confidential summary text", "\n".join(captured.output))
 
     @patch("requests.post", return_value=token_response())
-    @patch("requests.Session.request", return_value=MockResponse(400, text="Please select a valid Client/Site/User"))
+    @patch("requests.request", return_value=MockResponse(400, text="Please select a valid Client/Site/User"))
     def test_create_ticket_bad_request(self, _mock_request: MagicMock, _mock_post: MagicMock) -> None:
         with self.assertRaises(PluginException) as context:
             self.action.run({"summary": "Server is unresponsive", "tickettype_id": 1})

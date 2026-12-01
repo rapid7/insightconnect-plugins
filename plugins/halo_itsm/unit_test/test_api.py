@@ -20,15 +20,28 @@ class TestHaloItsmApi(TestCase):
         self.api = HaloItsmApi(BASE_URL, "client-id", "client-secret", "", logging.getLogger(LOGGER_NAME))
 
     @patch("requests.post", return_value=token_response())
-    @patch("requests.Session.request", side_effect=[MockResponse(401, text="expired"), MockResponse(200, RAW_TICKET)])
+    @patch("requests.request", side_effect=[MockResponse(401, text="expired"), MockResponse(200, RAW_TICKET)])
     def test_an_expired_token_is_renewed_once(self, mock_request: MagicMock, mock_post: MagicMock) -> None:
         self.assertEqual(101, self.api.get_ticket(101)["id"])
 
         self.assertEqual(2, mock_post.call_count)
         self.assertEqual(2, mock_request.call_count)
 
+    @patch("requests.post")
+    @patch("requests.request", side_effect=[MockResponse(401, text="expired"), MockResponse(200, RAW_TICKET)])
+    def test_every_request_carries_the_current_token(self, mock_request: MagicMock, mock_post: MagicMock) -> None:
+        mock_post.side_effect = [
+            MockResponse(200, {"access_token": "first-token"}),
+            MockResponse(200, {"access_token": "second-token"}),
+        ]
+
+        self.api.get_ticket(101)
+
+        sent_tokens = [call.kwargs["headers"]["Authorization"] for call in mock_request.call_args_list]
+        self.assertEqual(["Bearer first-token", "Bearer second-token"], sent_tokens)
+
     @patch("requests.post", return_value=token_response())
-    @patch("requests.Session.request", return_value=MockResponse(401, text="still unauthorised"))
+    @patch("requests.request", return_value=MockResponse(401, text="still unauthorised"))
     def test_a_second_401_is_reported_and_not_retried_again(
         self, mock_request: MagicMock, _mock_post: MagicMock
     ) -> None:
@@ -39,7 +52,7 @@ class TestHaloItsmApi(TestCase):
         self.assertEqual(2, mock_request.call_count)
 
     @patch("requests.post", return_value=token_response())
-    @patch("requests.Session.request", return_value=MockResponse(418, text="teapot"))
+    @patch("requests.request", return_value=MockResponse(418, text="teapot"))
     def test_an_unlisted_status_code_is_named(self, _mock_request: MagicMock, _mock_post: MagicMock) -> None:
         with self.assertRaises(PluginException) as context:
             self.api.get_ticket(101)
@@ -48,7 +61,7 @@ class TestHaloItsmApi(TestCase):
         self.assertEqual("teapot", context.exception.data)
 
     @patch("requests.post", return_value=token_response())
-    @patch("requests.Session.request", return_value=MockResponse(200, text="<html>not json</html>"))
+    @patch("requests.request", return_value=MockResponse(200, text="<html>not json</html>"))
     def test_a_body_that_is_not_json_is_reported(self, _mock_request: MagicMock, _mock_post: MagicMock) -> None:
         with self.assertRaises(PluginException) as context:
             self.api.get_ticket(101)
@@ -56,13 +69,13 @@ class TestHaloItsmApi(TestCase):
         self.assertEqual("<html>not json</html>", context.exception.data)
 
     @patch("requests.post", return_value=token_response())
-    @patch("requests.Session.request", side_effect=requests.exceptions.Timeout())
+    @patch("requests.request", side_effect=requests.exceptions.Timeout())
     def test_a_timeout_is_reported(self, _mock_request: MagicMock, _mock_post: MagicMock) -> None:
         with self.assertRaises(PluginException):
             self.api.get_ticket(101)
 
     @patch("requests.post", return_value=token_response())
-    @patch("requests.Session.request", return_value=MockResponse(200, [RAW_TICKET]))
+    @patch("requests.request", return_value=MockResponse(200, [RAW_TICKET]))
     def test_update_ticket_leaves_the_callers_dict_alone(self, _mock_request: MagicMock, _mock_post: MagicMock) -> None:
         ticket_data = {"summary": "New summary"}
 

@@ -27,7 +27,7 @@ class TestAddActionToTicket(TestCase):
         self.action = Util.default_connector(AddActionToTicket())
 
     @patch("requests.post", return_value=token_response())
-    @patch("requests.Session.request", return_value=MockResponse(201, [RAW_ACTION]))
+    @patch("requests.request", return_value=MockResponse(201, [RAW_ACTION]))
     def test_add_action_to_ticket(self, mock_request: MagicMock, _mock_post: MagicMock) -> None:
         result = self.action.run(
             {"ticket_id": 101, "note": "Investigated the issue", "outcome": "Ongoing", "hiddenfromuser": True}
@@ -55,7 +55,7 @@ class TestAddActionToTicket(TestCase):
         )
 
     @patch("requests.post", return_value=token_response())
-    @patch("requests.Session.request", return_value=MockResponse(201, [RAW_ACTION]))
+    @patch("requests.request", return_value=MockResponse(201, [RAW_ACTION]))
     def test_add_action_to_ticket_with_html_note(self, mock_request: MagicMock, _mock_post: MagicMock) -> None:
         self.action.run({"ticket_id": 101, "note_html": "<p>Investigated</p>"})
 
@@ -64,7 +64,7 @@ class TestAddActionToTicket(TestCase):
             mock_request.call_args.kwargs["json"],
         )
 
-    @patch("requests.Session.request")
+    @patch("requests.request")
     @patch("requests.post")
     def test_add_action_to_ticket_needs_a_note(self, mock_post: MagicMock, mock_request: MagicMock) -> None:
         with self.assertRaises(PluginException) as context:
