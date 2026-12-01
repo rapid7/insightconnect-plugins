@@ -251,7 +251,7 @@ class LookupIpOutput(insightconnect_plugin_runtime.Output):
     "partial": {
       "type": "boolean",
       "title": "Partial",
-      "description": "True when the answer lacks the flags that need an API key: no key is set, a free key's trial is spent, or the organization's overage cap is reached. A missing flag then means unknown, not false",
+      "description": "True when the answer lacks the flags that need an API key, as it does without one. A missing flag then means unknown, not false",
       "order": 34
     },
     "pubproxy": {
@@ -428,7 +428,7 @@ class LookupIpOutput(insightconnect_plugin_runtime.Output):
         "type": {
           "type": "string",
           "title": "Type",
-          "description": "The kind of network: hosting, isp, business, education or government",
+          "description": "The kind of network: hosting, isp, business, education or government (needs an API key)",
           "order": 4
         },
         "prefix": {

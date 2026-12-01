@@ -8,8 +8,7 @@ TIMEOUT = 10
 USER_AGENT = "rapid7-insightconnect-vpndetection/1.0.0"
 
 DETECTIONS = ("vpn", "relay", "tor", "hosting", "cdn", "resproxy", "dcproxy", "mobproxy", "pubproxy")
-# Without a key, once a free key's trial is spent, or past the organization's overage cap, the API leaves
-# these flags out or null: that must not read as a clean address.
+# Without a key the API leaves these flags out: that must not read as a clean address.
 KEYED_FLAGS = (
     "is_hosting",
     "is_cdn",
@@ -88,6 +87,13 @@ class VPNDetectionAPI:
             raise PluginException(preset=PluginException.Preset.INVALID_JSON, data=error)
         if not isinstance(data, dict):
             raise PluginException(preset=PluginException.Preset.INVALID_JSON, data=response.text)
+        if data.get("cap_reached") is True:
+            # The basics leave out is_vpn and the keyed flags, which a workflow would read as false.
+            raise PluginException(
+                cause="VPNDetection answered with the basics only: the organization's lookups with every field are used.",
+                assistance="Check the plan's usage in your VPNDetection account.",
+                data=response.text,
+            )
         return to_output(data)
 
 

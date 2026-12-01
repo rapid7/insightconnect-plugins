@@ -21,7 +21,6 @@
     "asn": 60729,
     "name": "Stiftung Erneuerbare Freiheit",
     "domain": "zwiebelfreunde.de",
-    "type": "hosting",
     "prefix": "185.220.101.0/24",
     "country": "DE",
     "rpki_status": "valid"

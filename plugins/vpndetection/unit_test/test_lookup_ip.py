@@ -47,6 +47,12 @@ class TestLookupIp(TestCase):
         self.assertTrue(actual["is_tor"])
         self.assertNotIn("is_hosting", actual)
 
+    def test_capped_answer_fails(self, mock_request: Mock) -> None:
+        # Past the organization's lookups with every field, the basics leave out is_vpn, which must not read as false.
+        with self.assertRaises(PluginException) as context:
+            Util.default_connector(LookupIp(), API_KEY).run({"address": "185.220.101.2"})
+        self.assertIn("lookups with every field are used", context.exception.cause)
+
     @parameterized.expand(
         [
             ["invalid_address", "", "not-an-ip", "'not-an-ip' is not a valid IP address."],

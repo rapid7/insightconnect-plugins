@@ -89,7 +89,7 @@ Example input:
 |is_web|boolean|False|Whether the address runs a web server (needs an API key)|False|
 |location|location|False|Where the address is: the country without an API key, down to the city with one|None|
 |mobproxy|detection|False|Mobile Proxy detection: the provider, the confidence and the date the address was last seen as one|None|
-|partial|boolean|True|True when the answer lacks the flags that need an API key: no key is set, a free key's trial is spent, or the organization's overage cap is reached. A missing flag then means unknown, not false|True|
+|partial|boolean|True|True when the answer lacks the flags that need an API key, as it does without one. A missing flag then means unknown, not false|True|
 |pubproxy|detection|False|Public Proxy detection: the provider, the confidence and the date the address was last seen as one|None|
 |relay|detection|False|Relay detection: the provider, the confidence and the date the address was last seen as one|None|
 |resproxy|detection|False|Residential Proxy detection: the provider, the confidence and the date the address was last seen as one|None|
@@ -259,7 +259,7 @@ Example output:
 |Name|string|None|False|The autonomous system's name|Stiftung Erneuerbare Freiheit|
 |Prefix|string|None|False|The announced prefix that holds the address|185.220.101.0/24|
 |RPKI Status|string|None|False|The prefix's RPKI validation status|valid|
-|Type|string|None|False|The kind of network: hosting, isp, business, education or government|hosting|
+|Type|string|None|False|The kind of network: hosting, isp, business, education or government (needs an API key)|hosting|
   
 **company**
 
@@ -284,7 +284,8 @@ Example output:
 
 ## Troubleshooting
 
-* Without an API key, or once a free key's trial is spent, the `partial` output is `true` and the flags that need a key are left out: a missing flag means unknown, not false
+* Without an API key, the `partial` output is `true` and the flags that need a key are left out: a missing flag means unknown, not false
+* Once the organization's lookups with every field are used, VPNDetection answers only the basics and the action fails rather than return them: check the plan's usage in your VPNDetection account
 * A private or reserved address answers `is_bogon` `true` and nothing else
 * An invalid API key fails the connection test with a 401 error: check the key in your VPNDetection account
 
