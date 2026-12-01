@@ -6,7 +6,7 @@ from sys import argv
 
 Name = "Halo ITSM"
 Vendor = "rapid7"
-Version = "1.0.6"
+Version = "1.0.0"
 Description = "Halo ITSM is a cloud-based IT Service Management platform that provides ticket management, asset tracking, and service desk capabilities"
 
 

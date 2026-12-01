@@ -1,7 +1,7 @@
 {
-	"spec": "2c33b389d9e3cbec12fc6735ca071f38",
-	"manifest": "cb98dfd3e205e5c37ede48b0bfa02294",
-	"setup": "b4f8e7803f8b2d1411b74aff986dc460",
+	"spec": "c4c7340f47e588291c0bd54b534c4146",
+	"manifest": "21c9eabb90e87d62d31888b83085a5b5",
+	"setup": "ddad1bb0a09956ecaa7ab9bb9b587c7b",
 	"schemas": [
 		{
 			"identifier": "add_action_to_ticket/schema.py",

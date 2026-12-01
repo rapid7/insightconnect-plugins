@@ -512,12 +512,6 @@ Example output:
 
 # Version History
 
-* 1.0.6 - Add the plugin to the Extension Library | Add unit tests | Authentication errors include the HTTP status code | Ticket summaries and search terms are no longer written to the log | Updated SDK to the latest version (6.6.1)
-* 1.0.5 - Attach File to Ticket: strip line breaks from base64 content before sending (the CSV plugin's csv_bytes wraps base64 every 76 characters, which failed with 'Only base64 data is allowed')
-* 1.0.4 - Add Action to Ticket and Attach File to Ticket use Halo's top-level /api/Actions and /api/Attachment (the nested /api/tickets/{id}/actions route returned 404) | Attachments sent as a data URI in data_base64 (raw base64 returned HTTP 500) | Add Action: new optional Note HTML input; Note no longer required (one of the two) | Action output fills actiondate from Halo's datetime | Impact and Urgency inputs are integers | Clearer input descriptions for Category (use 'Category>Subcategory'), Category 2, Client, Site, User and Status
-* 1.0.3 - Omit ticket fields Halo does not return instead of emitting null (null failed string output validation, e.g. lastupdate). Supersedes 1.0.2.
-* 1.0.2 - Fix ticket output validation: impact and urgency are returned by Halo as integers, not strings; changed their type in the ticket output schema (list_tickets/get_ticket/create_ticket/update_ticket). Fix launcher Version constant so logs report the real plugin version
-* 1.0.1 - Fix container crash at startup: make icon_halo_itsm/util/__init__.py world-readable (was 0600) so the 'nobody' runtime user can import it; add chmod safeguard in Dockerfile
 * 1.0.0 - Initial plugin release with Create, Get, Update, Delete, List Tickets, Add Action, and Attach File actions
 
 # Links

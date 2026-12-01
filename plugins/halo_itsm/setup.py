@@ -3,7 +3,7 @@ from setuptools import setup, find_packages
 
 setup(
     name="halo_itsm-rapid7-plugin",
-    version="1.0.6",
+    version="1.0.0",
     description="Halo ITSM is a cloud-based IT Service Management platform that provides ticket management, asset tracking, and service desk capabilities",
     author="rapid7",
     author_email="",
