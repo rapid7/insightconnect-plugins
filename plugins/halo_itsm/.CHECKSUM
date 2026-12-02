@@ -1,0 +1,39 @@
+{
+	"spec": "45eaf395b05652bb6502002dabaeb35b",
+	"manifest": "21c9eabb90e87d62d31888b83085a5b5",
+	"setup": "ddad1bb0a09956ecaa7ab9bb9b587c7b",
+	"schemas": [
+		{
+			"identifier": "add_action_to_ticket/schema.py",
+			"hash": "45c4606a157142ddb3333820fc260bcc"
+		},
+		{
+			"identifier": "attach_file_to_ticket/schema.py",
+			"hash": "532abb2e8b7f57e45c90c77800ae6ddc"
+		},
+		{
+			"identifier": "create_ticket/schema.py",
+			"hash": "f273aa2528fb70a7dcf35d8928c0e669"
+		},
+		{
+			"identifier": "delete_ticket/schema.py",
+			"hash": "280f695cd976efc9ba1b89c85c4c7a2e"
+		},
+		{
+			"identifier": "get_ticket/schema.py",
+			"hash": "c7e4caf355b78e0ed79d1bac9697bac8"
+		},
+		{
+			"identifier": "list_tickets/schema.py",
+			"hash": "bac69e70f7734a88ef99be97e57180d4"
+		},
+		{
+			"identifier": "update_ticket/schema.py",
+			"hash": "fba7422588e5baa92973a55d140ecd3a"
+		},
+		{
+			"identifier": "connection/schema.py",
+			"hash": "89bcd81a816255fdd1571d73a049e981"
+		}
+	]
+}
