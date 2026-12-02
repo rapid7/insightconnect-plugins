@@ -1,7 +1,7 @@
 {
-	"spec": "d7d476dd515fe3a2e7237fa0e84df97c",
-	"manifest": "0363fb657f564cdacb107ec986c3fc54",
-	"setup": "c090202d467841c6922e783900bb61f2",
+	"spec": "4c1e78113ec263ed7e832880443d5df1",
+	"manifest": "22a0427c795e5429171ce7c60fc53c60",
+	"setup": "74c3082333c1c46ac97f4ae33b821f4f",
 	"schemas": [
 		{
 			"identifier": "run_adhoc_query/schema.py",
@@ -17,7 +17,7 @@
 		},
 		{
 			"identifier": "connection/schema.py",
-			"hash": "1abf3190d494884739b830d01290a736"
+			"hash": "f0eb86ac31bcba7e7ed5dd1f11ad9fb9"
 		}
 	]
 }
