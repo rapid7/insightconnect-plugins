@@ -69,11 +69,7 @@ def map_to_context_output(ip_lookup_output: Dict[str, Any]) -> Dict[str, Any]:
     scanner = ip_lookup_output.get("internet_scanner_intelligence") or {}
     seen = bool(scanner.get("found"))
 
-    tags = [
-        tag.get("name")
-        for tag in scanner.get("tags") or []
-        if isinstance(tag, dict) and tag.get("name")
-    ]
+    tags = [tag.get("name") for tag in scanner.get("tags") or [] if isinstance(tag, dict) and tag.get("name")]
     last_seen = scanner.get("last_seen") or scanner.get("last_seen_timestamp")
 
     output = {
@@ -93,9 +89,7 @@ def map_to_context_output(ip_lookup_output: Dict[str, Any]) -> Dict[str, Any]:
         "raw_data": _map_raw_data(scanner.get("raw_data") or {}),
     }
     if seen:
-        output["viz_url"] = (
-            ip_lookup_output.get("viz_url") or f"{VIZ_BASE_URL}{output['ip']}"
-        )
+        output["viz_url"] = ip_lookup_output.get("viz_url") or f"{VIZ_BASE_URL}{output['ip']}"
     return _drop_none(output)
 
 
@@ -121,7 +115,5 @@ def map_to_riot_output(ip_lookup_output: Dict[str, Any]) -> Dict[str, Any]:
         "trust_level": business.get("trust_level"),
     }
     if riot:
-        output["viz_url"] = (
-            ip_lookup_output.get("viz_url") or f"{VIZ_BASE_URL}{output['ip']}"
-        )
+        output["viz_url"] = ip_lookup_output.get("viz_url") or f"{VIZ_BASE_URL}{output['ip']}"
     return _drop_none(output)

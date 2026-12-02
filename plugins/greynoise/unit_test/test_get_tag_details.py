@@ -9,11 +9,7 @@ from util import MockConnection, read_file_to_string
 
 
 def tags_response(*_args, **_kwargs):
-    return json.loads(
-        read_file_to_string(
-            os.path.join(os.path.dirname(__file__), "payloads/tag_details.json")
-        )
-    )
+    return json.loads(read_file_to_string(os.path.join(os.path.dirname(__file__), "payloads/tag_details.json")))
 
 
 class TestGetTagDetails(TestCase):
@@ -61,7 +57,5 @@ class TestGetTagDetails(TestCase):
 
         results = action.run({"tag_name": "Unknown Tag"})
 
-        self.assertEqual(
-            {"name": "Unknown Tag", "description": "Tag Not Found"}, results
-        )
+        self.assertEqual({"name": "Unknown Tag", "description": "Tag Not Found"}, results)
         action.output.validate(results)

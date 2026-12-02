@@ -34,9 +34,7 @@ class CommunityLookup(insightconnect_plugin_runtime.Action):
                     assistance="Please check the IP address and try again.",
                 )
             if (resp.get("noise") or resp.get("riot")) and resp.get("last_seen"):
-                resp["last_seen"] = pendulum.parse(
-                    resp["last_seen"]
-                ).to_rfc3339_string()
+                resp["last_seen"] = pendulum.parse(resp["last_seen"]).to_rfc3339_string()
 
         except RateLimitError as error:
             raise PluginException(

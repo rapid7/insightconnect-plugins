@@ -9,11 +9,7 @@ from util import MockConnection, read_file_to_string
 
 
 def community_response(*_args, **_kwargs):
-    return json.loads(
-        read_file_to_string(
-            os.path.join(os.path.dirname(__file__), "payloads/community_ip.json")
-        )
-    )
+    return json.loads(read_file_to_string(os.path.join(os.path.dirname(__file__), "payloads/community_ip.json")))
 
 
 class TestCommunityLookup(TestCase):

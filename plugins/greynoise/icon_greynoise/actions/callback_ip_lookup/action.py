@@ -28,9 +28,7 @@ class CallbackIpLookup(insightconnect_plugin_runtime.Action):
         # END INPUT BINDING - DO NOT REMOVE
 
         try:
-            resp = self.connection.gn_client.callback_ip(
-                ip_address, source_workspace=source_workspace
-            )
+            resp = self.connection.gn_client.callback_ip(ip_address, source_workspace=source_workspace)
 
         except RateLimitError as error:
             raise PluginException(
