@@ -48,10 +48,10 @@ class TestLookupIp(TestCase):
         self.assertNotIn("is_hosting", actual)
 
     def test_capped_answer_fails(self, mock_request: Mock) -> None:
-        # Past the organization's lookups with every field, the basics leave out is_vpn, which must not read as false.
+        # Past the organization's quota, the basics leave out is_vpn, which must not read as false.
         with self.assertRaises(PluginException) as context:
             Util.default_connector(LookupIp(), API_KEY).run({"address": "185.220.101.2"})
-        self.assertIn("lookups with every field are used", context.exception.cause)
+        self.assertIn("quota is used", context.exception.cause)
 
     @parameterized.expand(
         [

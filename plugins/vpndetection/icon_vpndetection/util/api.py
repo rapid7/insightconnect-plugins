@@ -90,7 +90,7 @@ class VPNDetectionAPI:
         if data.get("cap_reached") is True:
             # The basics leave out is_vpn and the keyed flags, which a workflow would read as false.
             raise PluginException(
-                cause="VPNDetection answered with the basics only: the organization's lookups with every field are used.",
+                cause="VPNDetection answered with the basics only: the organization's quota is used.",
                 assistance="Check the plan's usage in your VPNDetection account.",
                 data=response.text,
             )

@@ -4,7 +4,7 @@ from setuptools import setup, find_packages
 setup(
     name="vpndetection-vpndetection-plugin",
     version="1.0.0",
-    description="Check whether an IP address is a VPN, a privacy relay, a Tor exit, a hosting or CDN address or a proxy with [VPNDetection](https://vpndetection.io), with its location, its ASN and, with an API key, the provider behind each detection",
+    description="Check whether an IP address is a VPN, a privacy relay, a Tor node, a hosting or CDN address or a proxy with [VPNDetection](https://vpndetection.io), with its location, its ASN and, with a paid API key, the provider behind each detection",
     author="vpndetection",
     author_email="",
     url="",
