@@ -5,7 +5,6 @@ from .schema import AddUserToGroupInput, AddUserToGroupOutput, Input, Output, Co
 from icon_azure_ad_admin.util.get_group import get_group
 from icon_azure_ad_admin.util.get_user_info import get_user_info
 from insightconnect_plugin_runtime.exceptions import PluginException
-import requests
 
 
 class AddUserToGroup(insightconnect_plugin_runtime.Action):
@@ -20,21 +19,21 @@ class AddUserToGroup(insightconnect_plugin_runtime.Action):
     def run(self, params={}):
         group_name = params.get(Input.GROUP_NAME)
         user_id = params.get(Input.USER_ID)
+        tenant_override = params.get(Input.TENANT_OVERRIDE)
 
         self.logger.info(f"Getting group info: {group_name}")
-        group = get_group(self.connection, group_name)
+        group = get_group(self.connection, group_name, tenant_override)
         group_id = group.get("id")
 
         self.logger.info(f"Getting user info: {user_id}")
-        user_response = get_user_info(self.connection, user_id, self.logger)
+        user_response = get_user_info(self.connection, user_id, self.logger, tenant_override)
         user_object = user_response.json()
-        user = {"@odata.id": f"https://graph.microsoft.com/v1.0/{self.connection.tenant}/users/{user_object.get('id')}"}
+        user = {"@odata.id": f"https://graph.microsoft.com/v1.0/users/{user_object.get('id')}"}
 
-        headers = self.connection.get_headers(self.connection.get_auth_token())
-        add_to_group_endpoint = (
-            f"https://graph.microsoft.com/v1.0/{self.connection.tenant}/groups/{group_id}/members/$ref"
+        add_to_group_endpoint = f"/groups/{group_id}/members/$ref"
+        result = self.connection.graph_request(
+            "POST", add_to_group_endpoint, tenant_override=tenant_override, json=user
         )
-        result = requests.post(add_to_group_endpoint, json=user, headers=headers)
 
         if not result.status_code == 204:
             raise PluginException(

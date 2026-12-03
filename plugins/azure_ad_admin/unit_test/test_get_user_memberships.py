@@ -29,7 +29,7 @@ class TestGetUserMemberships(TestCase):
         actual = self.action.run(
             {
                 "user_id": "user@example.com",
-                "next_link": "https://graph.microsoft.com/v1.0/azure_tenant/users/user@example.com/memberOf?$skiptoken=page2",
+                "next_link": "https://graph.microsoft.com/v1.0/users/user@example.com/memberOf?$skiptoken=page2",
             }
         )
         self.assertEqual(actual["count"], 1)

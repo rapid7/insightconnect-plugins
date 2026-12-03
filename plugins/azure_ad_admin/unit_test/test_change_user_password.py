@@ -12,13 +12,12 @@ from icon_azure_ad_admin.actions.change_user_password import ChangeUserPassword
 from icon_azure_ad_admin.connection.connection import Connection
 
 from mocks import MockRequest
+from util import Util
 
 
 class TestChangeUserPassword(TestCase):
     def setUp(self) -> None:
-        self.connection = mock.create_autospec(Connection())
-        self.connection.logger = logging.getLogger("connection logger")
-        self.connection.tenant = "tenant_id"
+        self.connection = Util.seeded_connection()
         self.app_id = "application_id"
         self.app_secret = {"application_secret": {"secretKey": "secret_key"}}
 
@@ -31,14 +30,14 @@ class TestChangeUserPassword(TestCase):
             "password": "newPassword",
         }
 
-    @mock.patch("requests.patch", return_value=MockRequest(204))
+    @mock.patch("requests.request", return_value=MockRequest(204))
     def test_change_user_password(self, mock_request: MagicMock) -> None:
         change_user_password = self.action.run(self.params)
 
         expected_result = {"success": True}
         self.assertEqual(change_user_password, expected_result)
 
-    @mock.patch("requests.patch", return_value=MockRequest(400))
+    @mock.patch("requests.request", return_value=MockRequest(400))
     def test_change_user_password_failed(self, mock_request: MagicMock) -> None:
         with self.assertRaises(PluginException):
             self.action.run(self.params)

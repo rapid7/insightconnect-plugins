@@ -1,5 +1,4 @@
 import insightconnect_plugin_runtime
-import requests
 from insightconnect_plugin_runtime.helper import clean
 
 from .schema import GetDeviceInput, GetDeviceOutput, Input, Output, Component
@@ -16,10 +15,11 @@ class GetDevice(insightconnect_plugin_runtime.Action):
         )
 
     def run(self, params={}):
-        response = requests.request(
+        tenant_override = params.get(Input.TENANT_OVERRIDE)
+        response = self.connection.graph_request(
             method="GET",
-            url=Endpoint.DEVICE_ID.format(self.connection.tenant, device_id=params.get(Input.DEVICEID)),
-            headers=self.connection.get_headers(self.connection.get_auth_token()),
+            path=Endpoint.DEVICE_ID.format(device_id=params.get(Input.DEVICEID)),
+            tenant_override=tenant_override,
         )
         raise_for_status(response)
         device = response.json()

@@ -16,6 +16,7 @@ from icon_azure_ad_admin.actions.create_user.action import _pw_gen
 from icon_azure_ad_admin.connection.connection import Connection
 
 from mocks import MockRequest
+from util import Util
 
 
 class TestGeneratePassword(TestCase):
@@ -33,9 +34,7 @@ class TestGeneratePassword(TestCase):
 
 class TestCreateUser(TestCase):
     def setUp(self) -> None:
-        self.connection = mock.create_autospec(Connection())
-        self.connection.logger = logging.getLogger("connection logger")
-        self.connection.tenant = "tenant_id"
+        self.connection = Util.seeded_connection()
 
         self.action = CreateUser()
         self.action.connection = self.connection
@@ -57,12 +56,12 @@ class TestCreateUser(TestCase):
         self.message = "Text Message"
         self.mailbox = "mailbox_id"
 
-    @mock.patch("requests.post", return_value=MockRequest(201))
+    @mock.patch("requests.request", return_value=MockRequest(201))
     def test_create_user_status_ok(self, mock_request: MagicMock) -> None:
         create_user = self.action._create_user(self.params, self.password)
         self.assertEqual(create_user, True)
 
-    @mock.patch("requests.post", return_value=MockRequest(400))
+    @mock.patch("requests.request", return_value=MockRequest(400))
     def test_create_user_status_bad(self, mock_request: MagicMock) -> None:
         with self.assertRaises(PluginException) as context:
             self.action._create_user(self.params, self.password)
@@ -87,12 +86,12 @@ class TestCreateUser(TestCase):
 
         self.assertEqual(compose_email, json.dumps(expected_result))
 
-    @mock.patch("requests.post", return_value=MockRequest(202))
+    @mock.patch("requests.request", return_value=MockRequest(202))
     def test_send_message_status_ok(self, mock_request: MagicMock) -> None:
         send_message = self.action.send_message(self.message, self.mailbox)
         self.assertEqual(send_message, True)
 
-    @mock.patch("requests.post", return_value=MockRequest(400))
+    @mock.patch("requests.request", return_value=MockRequest(400))
     def test_send_message_status_bad(self, mock_request: MagicMock) -> None:
         with self.assertRaises(PluginException) as context:
             self.action.send_message(self.message, self.mailbox)

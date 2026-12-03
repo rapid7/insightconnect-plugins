@@ -1,5 +1,4 @@
 import insightconnect_plugin_runtime
-import requests
 from insightconnect_plugin_runtime.exceptions import PluginException
 from insightconnect_plugin_runtime.helper import clean
 
@@ -8,6 +7,7 @@ from .schema import GetUserMembershipsInput, GetUserMembershipsOutput, Input, Ou
 # Custom imports below
 from ...util.api_utils import raise_for_status
 from ...util.constants import Endpoint
+from ...util.identity import encode_user_identifier
 
 
 class GetUserMemberships(insightconnect_plugin_runtime.Action):
@@ -23,22 +23,18 @@ class GetUserMemberships(insightconnect_plugin_runtime.Action):
         # START INPUT BINDING - DO NOT REMOVE - ANY INPUTS BELOW WILL UPDATE WITH YOUR PLUGIN SPEC AFTER REGENERATION
         user_id = params.get(Input.USER_ID)
         next_link = params.get(Input.NEXT_LINK, "")
+        tenant_override = params.get(Input.TENANT_OVERRIDE)
         # END INPUT BINDING - DO NOT REMOVE
 
-        headers = self.connection.get_headers(self.connection.get_auth_token())
-        headers["ConsistencyLevel"] = "eventual"
+        headers = {"ConsistencyLevel": "eventual"}
 
         if next_link:
             self.logger.info(f"Using provided next_link for pagination: {next_link}")
             url = next_link
         else:
-            url = Endpoint.USER_MEMBER_OF.format(self.connection.tenant, user_id=user_id)
+            url = Endpoint.USER_MEMBER_OF.format(user_id=encode_user_identifier(user_id))
 
-        response = requests.request(
-            method="GET",
-            url=url,
-            headers=headers,
-        )
+        response = self.connection.graph_request("GET", url, tenant_override=tenant_override, headers=headers)
         raise_for_status(response)
 
         try:

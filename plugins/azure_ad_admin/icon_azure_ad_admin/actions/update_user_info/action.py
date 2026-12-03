@@ -2,7 +2,8 @@ import insightconnect_plugin_runtime
 from .schema import UpdateUserInfoInput, UpdateUserInfoOutput, Input, Output, Component
 
 # Custom imports below
-import requests
+from icon_azure_ad_admin.util.identity import encode_user_identifier
+from icon_azure_ad_admin.util.constants import Endpoint
 from insightconnect_plugin_runtime.exceptions import PluginException
 
 
@@ -23,6 +24,7 @@ class UpdateUserInfo(insightconnect_plugin_runtime.Action):
         state = params.get(Input.STATE)
         user_id = params.get(Input.USER_ID)
         user_type = params.get(Input.USER_TYPE)
+        tenant_override = params.get(Input.TENANT_OVERRIDE)
         payload = {}
         # only add value if its filled out so we dont null out an existing feild
         if city:
@@ -39,9 +41,8 @@ class UpdateUserInfo(insightconnect_plugin_runtime.Action):
             payload["userType"] = user_type
 
         self.logger.info(f"Updating info for user: {user_id}")
-        headers = self.connection.get_headers(self.connection.get_auth_token())
-        endpoint = f"https://graph.microsoft.com/v1.0/users/{user_id}"
-        result = requests.patch(endpoint, json=payload, headers=headers)
+        endpoint = Endpoint.USER_ID.format(user_id=encode_user_identifier(user_id))
+        result = self.connection.graph_request("PATCH", endpoint, tenant_override=tenant_override, json=payload)
 
         if result.status_code not in range(200, 209):
             raise PluginException(preset=PluginException.Preset.UNKNOWN, data=result.text)
