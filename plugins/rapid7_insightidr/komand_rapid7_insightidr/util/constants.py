@@ -29,7 +29,7 @@ RETRYABLE_STATUS_CODES = {500, 502, 503, 504}
 # primary source of the transient 5xx (e.g. investigations/_search after a just-created
 # record). All other methods the plugin issues (GET, DELETE) are idempotent.
 RETRYABLE_POST_ENDPOINT_SUFFIXES = ("_search", "/search")
-# Per-attempt limit on a label lookup after an Advanced Query. aiohttp's default (300 seconds) outlasts a cloud step,
+# Per-attempt limit on a label lookup after an Advanced Query. A lookup with no limit can outlast a cloud step,
 # and with the retries above a label that never answers costs about 35 seconds before the events are returned without it.
 LABEL_REQUEST_TIMEOUT_SECONDS = 10
 

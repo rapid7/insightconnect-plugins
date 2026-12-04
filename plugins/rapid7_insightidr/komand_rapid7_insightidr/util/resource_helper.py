@@ -1,4 +1,3 @@
-import asyncio
 import base64
 import json
 import logging
@@ -6,9 +5,9 @@ import random
 import re
 import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Dict, List
 
-import aiohttp
 import requests
 from insightconnect_plugin_runtime.exceptions import PluginException
 from insightconnect_plugin_runtime.helper import clean
@@ -27,37 +26,25 @@ from komand_rapid7_insightidr.util.constants import (
 from komand_rapid7_insightidr.util.util import get_logging_context
 
 
-def _get_async_session(headers) -> aiohttp.ClientSession:
-    """
-    Create and return a new aiohttp ClientSession
-    :return: aiohttp ClientSession
-    """
-
-    return aiohttp.ClientSession(
-        connector=aiohttp.TCPConnector(verify_ssl=False),
-        headers=headers,
-        timeout=aiohttp.ClientTimeout(total=LABEL_REQUEST_TIMEOUT_SECONDS),
-    )
-
-
-async def get_label_for_id(label_id: str, url: str, session: aiohttp.ClientSession, logger: logging.Logger) -> dict:
+def get_label_for_id(label_id: str, url: str, headers: dict, logger: logging.Logger) -> dict:
     # A lookup that keeps failing only drops this label's name, so the query's events are still returned
     for attempt in range(1, RETRY_MAX_ATTEMPTS + 1):
         try:
-            response = await session.get(f"{url}log_search/management/labels/{label_id}")
-            if response.status == 200:
-                resp_json = await response.json()
-                return {"id": label_id, "name": resp_json.get("label", {}).get("name")}
-            if response.status not in RETRYABLE_STATUS_CODES:
+            response = requests.get(
+                f"{url}log_search/management/labels/{label_id}", headers=headers, timeout=LABEL_REQUEST_TIMEOUT_SECONDS
+            )
+            if response.status_code == 200:
+                return {"id": label_id, "name": response.json().get("label", {}).get("name")}
+            if response.status_code not in RETRYABLE_STATUS_CODES:
                 return {}
-            failure = f"status code {response.status}"
-        except (json.JSONDecodeError, aiohttp.ContentTypeError):
+            failure = f"status code {response.status_code}"
+        except requests.exceptions.JSONDecodeError:
             return {}
-        except (aiohttp.ClientError, asyncio.TimeoutError) as error:
+        except requests.RequestException as error:
             failure = f"{type(error).__name__}: {error}"
         if attempt < RETRY_MAX_ATTEMPTS:
             backoff = RETRY_BACKOFF_SECONDS[min(attempt - 1, len(RETRY_BACKOFF_SECONDS) - 1)]
-            await asyncio.sleep(backoff + random.uniform(0, RETRY_JITTER_SECONDS))  # nosec B311 - jitter timing only
+            time.sleep(backoff + random.uniform(0, RETRY_JITTER_SECONDS))  # nosec B311 - jitter timing only
 
     logger.info(
         f"Could not get the name of label {label_id} after {RETRY_MAX_ATTEMPTS} attempts ({failure}). "
@@ -360,24 +347,20 @@ class ResourceHelper(object):
             return json.loads(json.dumps(fixed_json_str))
 
     @staticmethod
-    async def _get_log_entries_with_labels(connection: Connection, log_entries: [dict]) -> [dict]:  # noqa: C901
+    def get_log_entries_with_new_labels(connection: Connection, log_entries: [dict]) -> [dict]:  # noqa: C901
         label_ids = set()
         for log_entry in log_entries:
             for label in log_entry.get("labels", []):
                 label_ids.add(label.get("id"))
 
-        async with _get_async_session(connection.headers) as async_session:
-            tasks: [asyncio.Future] = []
-            for label_id in label_ids:
-                tasks.append(
-                    asyncio.ensure_future(
-                        get_label_for_id(
-                            label_id=label_id, url=connection.url, session=async_session, logger=connection.logger
-                        )
-                    )
+        # Threads, not asyncio, because under gevent steps overlap on one thread and asyncio.run fails there
+        with ThreadPoolExecutor() as executor:
+            labels = list(
+                executor.map(
+                    lambda label_id: get_label_for_id(label_id, connection.url, connection.headers, connection.logger),
+                    label_ids,
                 )
-
-            labels = await asyncio.gather(*tasks)
+            )
 
         labels_by_id = {}
         for label in labels:
@@ -398,7 +381,3 @@ class ResourceHelper(object):
             new_log_entries.append(new_log_entry)
 
         return new_log_entries
-
-    @staticmethod
-    def get_log_entries_with_new_labels(connection: Connection, log_entries: [dict]) -> [dict]:
-        return asyncio.run(ResourceHelper._get_log_entries_with_labels(connection=connection, log_entries=log_entries))
