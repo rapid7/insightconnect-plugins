@@ -4,7 +4,7 @@ import json
 
 
 class Component:
-    DESCRIPTION = "Query a routable IPv4 address in the GreyNoise Context API endpoint"
+    DESCRIPTION = "Look up a routable IPv4 address with the GreyNoise IP Lookup API and return the legacy Context output. Kept for existing workflows that call Context IP Lookup; use IP Lookup for the full response"
 
 
 class Input:
