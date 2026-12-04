@@ -3,10 +3,9 @@ from .schema import AdvancedQueryOnLogInput, AdvancedQueryOnLogOutput, Input, Ou
 from insightconnect_plugin_runtime.exceptions import PluginException
 
 # Custom imports below
-import time
 from komand_rapid7_insightidr.util.parse_dates import parse_dates
 from komand_rapid7_insightidr.util.resource_helper import ResourceHelper
-from komand_rapid7_insightidr.util.util import send_session_request, get_logging_context
+from komand_rapid7_insightidr.util.util import get_logging_context, get_results_from_callback, send_session_request
 from uuid import uuid4
 from requests import HTTPError
 from typing import Tuple
@@ -66,7 +65,15 @@ class AdvancedQueryOnLog(insightconnect_plugin_runtime.Action):
         )
 
         if callback_url and not log_entries:
-            log_entries = self.get_results_from_callback(callback_url, timeout, statistical, request_id)
+            log_entries = get_results_from_callback(
+                self.connection,
+                self.logger,
+                callback_url,
+                timeout,
+                statistical,
+                request_id,
+                lambda: self.maybe_get_log_entries(log_id, query, time_from, time_to, statistical, request_id),
+            )
 
         if log_entries and not statistical:
             log_entries = ResourceHelper.get_log_entries_with_new_labels(
@@ -96,95 +103,6 @@ class AdvancedQueryOnLog(insightconnect_plugin_runtime.Action):
         for entry in ("calculate", "groupby"):
             if entry in query:
                 return True
-
-    def get_results_from_callback(
-        self, callback_url: str, timeout: int, statistical: bool, request_id: str
-    ) -> [object]:  # noqa: MC0001
-        """
-        Get log entries from a callback URL.
-
-        :param callback_url: str - The URL to fetch logs from.
-        :param timeout: int - How long to wait for results before timing out.
-        :param statistical: bool - Whether to fetch statistical results or event logs.
-        :param request_id: str - The request ID for logging context.
-        :return: list of log entries or statistical data.
-        """
-        self.logger.info(f"Trying to get results from callback URL: {callback_url}")
-        counter = timeout
-
-        while callback_url and counter > 0:
-            response = send_session_request(
-                request_url=callback_url, request_headers=self.connection.headers, request_id=request_id
-            )
-            self.logger.info(f"IDR Response Status Code: {response.status_code}")
-
-            try:
-                # IDR seems to return both `raise_for_status` and `status_code` - value is in `status_code` / `raise_for_status` just returns `None`
-                response.raise_for_status()
-            except Exception as error:
-                self.logger.error(f"Failed to get logs from InsightIDR: {error}")
-                raise PluginException(
-                    cause="Failed to get logs from InsightIDR",
-                    assistance=f"Could not get logs from: {callback_url}",
-                    data=response.text,
-                )
-
-            results_object = response.json()
-
-            if "progress" in results_object:
-                self.logger.info(f"Progress: {results_object.get('progress')}")
-                while "progress" in results_object and counter > 0:
-                    time.sleep(1)
-                    counter -= 1
-                    self.logger.info(
-                        "Results were not ready. Sleeping 1 second and trying again.",
-                    )
-                    self.logger.info(f"Time left: {counter} seconds")
-                    response = send_session_request(
-                        request_url=callback_url, request_headers=self.connection.headers, request_id=request_id
-                    )
-                    try:
-                        response.raise_for_status()
-                        results_object = response.json()
-                        if "progress" in results_object:
-                            self.logger.info(f"Updated Progress: {results_object.get('progress')}")
-                    except Exception as e:
-                        self.logger.error(f"Failed to get logs during progress check: {e}")
-                        raise PluginException(
-                            cause="Failed to get logs during progress check",
-                            assistance=f"Could not get logs from: {callback_url}",
-                            data=response.text,
-                        )
-
-            if statistical:
-                log_entries = results_object
-            else:
-                log_entries = results_object.get("events", [])
-
-            # Check for the next link before deciding to return or continue
-            # note: It seems even successful, completed results contain next link, so check for progress first
-            next_link = next((link for link in results_object.get("links", []) if link.get("rel") == "Next"), None)
-
-            if "progress" not in results_object:
-                self.logger.info("No more results to process. Exiting.")
-                return log_entries
-
-            elif next_link:
-                self.logger.info(
-                    "Over 500 results are available for this query, but only a limited number will be returned. Please use a more specific query to get all results.",
-                )
-                callback_url = next_link.get("href")
-
-            counter -= 1
-            if counter <= 0:
-                self.logger.error("Timeout exceeded while waiting for logs.")
-                raise PluginException(
-                    cause="Time out exceeded",
-                    assistance="Time out for the query results was exceeded. Try simplifying your query or extending the timeout period.",
-                )
-
-        self.logger.info("No valid log entries were fetched within the timeout period.")
-        return {}
 
     def maybe_get_log_entries(
         self, log_id: str, query: str, time_from: int, time_to: int, statistical: bool, request_id: str
