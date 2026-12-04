@@ -2,6 +2,8 @@ import json
 import logging
 import os
 import sys
+import time
+from unittest.mock import patch
 
 sys.path.append(os.path.abspath("../"))
 
@@ -21,6 +23,9 @@ class Util:
                 Input.APPLICATION_SECRET: {"secretKey": "app_secret"},
             }
         default_connection.connect(connect_params)
+        # The token is requested lazily; request it now (once) so tests only need to mock Graph calls
+        with patch("requests.post", side_effect=Util.mocked_requests):
+            default_connection.get_auth_token()
         action.connection = default_connection
         action.logger = logging.getLogger("action logger")
         return action
@@ -34,7 +39,7 @@ class Util:
         connection.app_id = "app_id"
         connection.app_secret = "app_secret"  # nosec
         connection.allowed_tenants = Connection._parse_allowed_tenants(allowed_tenants)
-        connection._token_cache.put(tenant.lower(), "valid_access_token", 3000)
+        connection._token = (tenant.lower(), "valid_access_token", time.monotonic() + 3000)
         return connection
 
     @staticmethod

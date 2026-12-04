@@ -1226,7 +1226,7 @@ Example output:
 
 # Version History
 
-* 6.1.0 - Added optional `Tenant Override` input to all actions and optional `Allowed Tenants` connection input to support multitenant app registrations | Graph requests no longer include the tenant segment in the URL path | Access tokens are cached per tenant using the expiry returned by Microsoft, with a single refresh and retry on 401 responses | Added request timeouts | User IDs that are already URL encoded (for example `%23EXT%23` guest UPNs) are no longer double encoded, and raw `#EXT#` guest UPNs are now encoded automatically | Absolute `Next Link` URLs are restricted to `https://graph.microsoft.com` | Access token material is no longer written to logs | Documented per-action permissions
+* 6.1.0 - New optional `Tenant Override` input on all actions and `Allowed Tenants` connection input for multitenant app registrations | Removed the tenant from Graph URLs | Added request timeouts | Updated SDK to the latest version (6.6.1)
 * 6.0.1 - `List Group Members`: Added pagination to return all group members | Updated SDK to the latest version (6.6.0)
 * 6.0.0 - `Get User Info`: Fixed output validation error when manager has `employeeOrgData` populated with `costCenter` or `division`
 * 5.1.0 - Renamed plugin to Microsoft Entra ID Admin | New action Get User Memberships. | Updated SDK to the latest version (6.5.1)

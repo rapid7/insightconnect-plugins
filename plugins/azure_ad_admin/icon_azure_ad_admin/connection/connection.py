@@ -1,7 +1,8 @@
 import insightconnect_plugin_runtime
 
 # Custom imports below
-from typing import Any, Dict, FrozenSet, Optional
+import time
+from typing import Any
 from urllib.parse import quote, urlparse
 
 import requests
@@ -15,7 +16,6 @@ from icon_azure_ad_admin.util.constants import (
     TOKEN_EXPIRY_SAFETY_MARGIN,
 )
 from icon_azure_ad_admin.util.identity import normalize_tenant
-from icon_azure_ad_admin.util.token_cache import TokenCache
 
 from .schema import ConnectionSchema, Input
 
@@ -28,8 +28,10 @@ class Connection(insightconnect_plugin_runtime.Connection):
         self.tenant = ""  # Default tenant, from the connection
         self.app_secret = ""  # nosec
         self.app_id = ""
-        self.allowed_tenants: FrozenSet[str] = frozenset()
-        self._token_cache = TokenCache()
+        self.allowed_tenants: frozenset[str] = frozenset()
+        # The one cached token, as (tenant key, token, expiry on the monotonic clock). It is only reused for
+        # the tenant it was issued for, and is replaced as a whole, so no lock is needed.
+        self._token: tuple[str, str, float] | None = None
 
     def connect(self, params):
         self.logger.info("Connect: Connecting...")
@@ -37,12 +39,10 @@ class Connection(insightconnect_plugin_runtime.Connection):
         self.app_id = params.get(Input.APPLICATION_ID)
         self.app_secret = params.get(Input.APPLICATION_SECRET).get("secretKey")
         self.allowed_tenants = self._parse_allowed_tenants(params.get(Input.ALLOWED_TENANTS))
-        self._token_cache = TokenCache()
-        # Fail the connection early if the default tenant credentials are wrong
-        self.get_auth_token()
+        self._token = None  # The token is requested on first use, once the tenant to target is known
 
     @staticmethod
-    def _parse_allowed_tenants(allowed_tenants: Optional[list]) -> FrozenSet[str]:
+    def _parse_allowed_tenants(allowed_tenants: list[str] | None) -> frozenset[str]:
         allowed = set()
         for entry in allowed_tenants or []:
             if isinstance(entry, str) and not entry.strip():
@@ -57,7 +57,7 @@ class Connection(insightconnect_plugin_runtime.Connection):
                 ) from error
         return frozenset(allowed)
 
-    def resolve_tenant(self, tenant_override: Optional[str] = None) -> str:
+    def resolve_tenant(self, tenant_override: str | None = None) -> str:
         """
         Return the tenant an action must authenticate against and send its requests to.
 
@@ -85,24 +85,20 @@ class Connection(insightconnect_plugin_runtime.Connection):
             )
         return requested
 
-    def get_auth_token(self, tenant_override: Optional[str] = None) -> str:
+    def get_auth_token(self, tenant_override: str | None = None) -> str:
         """Return a valid access token for the resolved tenant, requesting a new one only when needed."""
         return self._get_token_for_tenant(self.resolve_tenant(tenant_override))
 
     def _get_token_for_tenant(self, tenant: str) -> str:
         key = str(tenant).lower()
-        token = self._token_cache.get(key)
-        if token:
-            return token
-        with self._token_cache.tenant_lock(key):
-            token = self._token_cache.get(key)  # Another thread may have refreshed while we waited
-            if token:
-                return token
-            token, lifetime = self._request_token(tenant)
-            self._token_cache.put(key, token, max(lifetime - TOKEN_EXPIRY_SAFETY_MARGIN, 0))
-            return token
+        cached = self._token  # Read once so a concurrent replacement cannot change what we check
+        if cached and cached[0] == key and time.monotonic() < cached[2]:
+            return cached[1]
+        token, lifetime = self._request_token(tenant)
+        self._token = (key, token, time.monotonic() + max(lifetime - TOKEN_EXPIRY_SAFETY_MARGIN, 0))
+        return token
 
-    def _request_token(self, tenant: str):
+    def _request_token(self, tenant: str) -> tuple[str, int]:
         self.logger.info(f"Requesting access token for tenant: {tenant}")
         data = {
             "grant_type": "client_credentials",
@@ -164,16 +160,16 @@ class Connection(insightconnect_plugin_runtime.Connection):
         self,
         method: str,
         path: str,
-        tenant_override: Optional[str] = None,
-        headers: Optional[Dict[str, str]] = None,
-        timeout: Optional[float] = DEFAULT_REQUESTS_TIMEOUT,
+        tenant_override: str | None = None,
+        headers: dict[str, str] | None = None,
+        timeout: float | None = DEFAULT_REQUESTS_TIMEOUT,
         **kwargs: Any,
     ) -> requests.Response:
         """
         Send a Microsoft Graph request authenticated for the resolved tenant.
 
-        The tenant is resolved once per call and no shared "current tenant" state is read or written. If Graph
-        answers 401, the cached token for that tenant is discarded and the request is retried exactly once with
+        The tenant is resolved once per call, before any token is requested, and no shared "current tenant" state
+        is read or written. If Graph answers 401, the cached token is discarded and the request is retried exactly once with
         a fresh token for the same tenant. Other status codes are returned for the caller to interpret.
 
         :param method: HTTP method
@@ -188,7 +184,8 @@ class Connection(insightconnect_plugin_runtime.Connection):
         response = self._send(method, url, token, headers, timeout, kwargs)
         if response.status_code == 401:
             self.logger.info(f"Microsoft Graph returned 401 for tenant '{tenant}'. Refreshing the token once.")
-            self._token_cache.invalidate(str(tenant).lower(), token)
+            if self._token and self._token[1] == token:
+                self._token = None
             token = self._get_token_for_tenant(tenant)
             response = self._send(method, url, token, headers, timeout, kwargs)
             if response.status_code == 401:

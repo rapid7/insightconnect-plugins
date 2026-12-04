@@ -14,7 +14,7 @@ supported_versions: ["2022-05-30"]
 status: []
 sdk:
   type: slim
-  version: 6.6.0
+  version: 6.6.1
   user: nobody
 key_features:
   - Add and remove users
@@ -47,9 +47,9 @@ requirements:
   \n\nRecommended minimum: assign `User Administrator` and `Cloud Device Administrator`. Only escalate to Global Administrator if you need to disable/enable accounts that hold admin roles.
   \n\n**Privileged target accounts**: disabling or enabling an account, and changing sensitive properties or passwords, for users who hold administrator roles requires the application to hold a role at least as privileged as the roles of the target account (see Microsoft's \"Who can perform sensitive actions\" table). In delegated scenarios Microsoft lists `Privileged Authentication Administrator` as the least privileged role for all administrators; `Global Administrator` is needed for Global Administrator targets. Microsoft does not document a directory role requirement for Revoke Sign-In Sessions, but the same restriction may cause `403` responses for privileged targets. Role assignments are per tenant.
   \n\nTo assign a role, go to `Microsoft Entra ID` -> `Roles and administrators`. Select the desired role, click `Add assignments`, search for your application, and click `Add`."
-troubleshooting: "Trigger `risk_detection` needs Application permission to set as `IdentityRiskEvent.Read.All`"
+troubleshooting: "Trigger `risk_detection` needs Application permission to set as `IdentityRiskEvent.Read.All`\n\nA `Tenant Override` is accepted only if it is the connection `Tenant ID` or is listed in `Allowed Tenants`. Tenants are compared by the exact value, so if the connection `Tenant ID` is a GUID and the override is a domain of the same tenant (or the other way round), the override is rejected until that value is added to `Allowed Tenants`."
 version_history:
-  - "6.1.0 - Added optional `Tenant Override` input to all actions and optional `Allowed Tenants` connection input to support multitenant app registrations | Graph requests no longer include the tenant segment in the URL path | Access tokens are cached per tenant using the expiry returned by Microsoft, with a single refresh and retry on 401 responses | Added request timeouts | User IDs that are already URL encoded (for example `%23EXT%23` guest UPNs) are no longer double encoded, and raw `#EXT#` guest UPNs are now encoded automatically | Absolute `Next Link` URLs are restricted to `https://graph.microsoft.com` | Access token material is no longer written to logs | Documented per-action permissions"
+  - "6.1.0 - New optional `Tenant Override` input on all actions and `Allowed Tenants` connection input for multitenant app registrations | Removed the tenant from Graph URLs | Added request timeouts | Updated SDK to the latest version (6.6.1)"
   - "6.0.1 - `List Group Members`: Added pagination to return all group members | Updated SDK to the latest version (6.6.0)"
   - "6.0.0 - `Get User Info`: Fixed output validation error when manager has `employeeOrgData` populated with `costCenter` or `division`"
   - "5.1.0 - Renamed plugin to Microsoft Entra ID Admin | New action Get User Memberships. | Updated SDK to the latest version (6.5.1)"

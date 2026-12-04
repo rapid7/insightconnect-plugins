@@ -74,7 +74,7 @@ ACTION_IDS = [[action.__name__, action, params] for action, params in ACTIONS]
 class ActionTestCase(TestCase):
     def setUp(self):
         self.fake = FakeMicrosoft()
-        self.connection = connect(self.fake, allowed=[SUBSIDIARY])
+        self.connection = connect(allowed=[SUBSIDIARY])
         for patcher in (
             patch("requests.post", side_effect=self.fake.post),
             patch("requests.request", side_effect=self.fake.request),
@@ -108,15 +108,15 @@ class TestEveryActionHonoursTenantOverride(ActionTestCase):
         self.assertEqual(len(self.tokens_used()), 1, "lookup and action must use the same tenant's token")
         (token,) = self.tokens_used()
         self.assertTrue(token.startswith(f"token-{SUBSIDIARY}-"), token)
-        self.assertEqual(self.fake.token_requests[-1]["tenant"], SUBSIDIARY)
+        # One token per step, for the override tenant only: the connection tenant is never authenticated
+        self.assertEqual([r["tenant"] for r in self.fake.token_requests], [SUBSIDIARY])
 
     @parameterized.expand(ACTION_IDS)
     def test_without_override_every_request_uses_the_connection_tenant(self, _name, action_class, params):
-        before = len(self.fake.token_requests)
         self.build(action_class).run(dict(params))
         self.assertTrue(self.fake.graph_requests)
         self.assertEqual(self.tokens_used(), {f"token-{DEFAULT_TENANT}-1"})
-        self.assertEqual(len(self.fake.token_requests), before)  # served from the connect-time token
+        self.assertEqual([r["tenant"] for r in self.fake.token_requests], [DEFAULT_TENANT])
 
     @parameterized.expand(ACTION_IDS)
     def test_blank_override_is_the_same_as_no_override(self, _name, action_class, params):
@@ -132,7 +132,7 @@ class TestEveryActionHonoursTenantOverride(ActionTestCase):
 
     @parameterized.expand(ACTION_IDS)
     def test_override_when_connection_has_no_allowlist_is_rejected(self, _name, action_class, params):
-        self.connection = connect(self.fake, allowed=[])
+        self.connection = connect(allowed=[])
         with self.assertRaises(PluginException):
             self.build(action_class).run({**params, "tenant_override": SUBSIDIARY})
         self.assertEqual(self.fake.graph_requests, [])
@@ -149,11 +149,10 @@ class TestEveryActionHonoursTenantOverride(ActionTestCase):
     @parameterized.expand(ACTION_IDS)
     def test_authentication_failure_in_override_tenant_does_not_fall_back(self, _name, action_class, params):
         self.fake.consented = {DEFAULT_TENANT}
-        before = len(self.fake.token_requests)
         with self.assertRaises(PluginException) as ctx:
             self.build(action_class).run({**params, "tenant_override": SUBSIDIARY})
         self.assertIn(SUBSIDIARY, ctx.exception.cause)
-        self.assertEqual([r["tenant"] for r in self.fake.token_requests[before:]], [SUBSIDIARY])
+        self.assertEqual([r["tenant"] for r in self.fake.token_requests], [SUBSIDIARY])
         self.assertEqual(self.fake.graph_requests, [])
 
 
@@ -205,16 +204,16 @@ class TestResponseActionsForOriginalAccount(ActionTestCase):
         self.build(RevokeSignInSessions).run({"user_id": "jane@subsidiary.com", "tenant_override": SUBSIDIARY})
         self.build(RevokeSignInSessions).run({"user_id": "john@company.com"})
         tokens = [call["token"] for call in self.fake.graph_requests]
-        self.assertEqual(tokens[0], tokens[2])
-        self.assertNotEqual(tokens[0], tokens[1])
+        self.assertTrue(tokens[0].startswith(f"token-{DEFAULT_TENANT}-"))
         self.assertTrue(tokens[1].startswith(f"token-{SUBSIDIARY}-"))
+        self.assertTrue(tokens[2].startswith(f"token-{DEFAULT_TENANT}-"))
 
     def test_failed_action_response_from_override_tenant_is_not_retried_in_default_tenant(self):
         with patch("requests.request", return_value=requests_response(403)) as mocked:
             with self.assertRaises(PluginException):
                 self.build(DisableUserAccount).run({"user_id": "jane@subsidiary.com", "tenant_override": SUBSIDIARY})
         self.assertEqual(mocked.call_count, 1)
-        self.assertEqual({r["tenant"] for r in self.fake.token_requests}, {DEFAULT_TENANT, SUBSIDIARY})
+        self.assertEqual([r["tenant"] for r in self.fake.token_requests], [SUBSIDIARY])
 
 
 def requests_response(status_code):

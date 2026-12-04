@@ -5,14 +5,14 @@ import threading
 from unittest import TestCase
 from unittest.mock import patch
 
+import requests
 from insightconnect_plugin_runtime.exceptions import ConnectionTestException, PluginException
 from parameterized import parameterized
 
 sys.path.append(os.path.abspath("../"))
-from fake_microsoft import GRAPH, FakeMicrosoft
+from fake_microsoft import GRAPH, FakeMicrosoft, FakeResponse
 from icon_azure_ad_admin.connection.connection import Connection
 from icon_azure_ad_admin.connection.schema import Input
-from icon_azure_ad_admin.util.token_cache import TokenCache
 
 DEFAULT_TENANT = "6c1b2d9e-8a4f-4f0e-9d3b-5a7c1e2f3a4b"
 SECOND_GUID = "11111111-2222-3333-4444-555555555555"
@@ -28,7 +28,8 @@ class FakeClock:
         return self.now
 
 
-def connect(fake: FakeMicrosoft, allowed=None, tenant: str = DEFAULT_TENANT, clock=None) -> Connection:
+def connect(allowed=None, tenant: str = DEFAULT_TENANT) -> Connection:
+    """Connect the way the SDK does. No token is requested until a tenant has been resolved."""
     connection = Connection()
     connection.logger = logging.getLogger("connection logger")
     params = {
@@ -38,27 +39,22 @@ def connect(fake: FakeMicrosoft, allowed=None, tenant: str = DEFAULT_TENANT, clo
     }
     if allowed is not None:
         params[Input.ALLOWED_TENANTS] = allowed
-    with patch("requests.post", side_effect=fake.post):
-        if clock:
-            # Use a controllable clock for the connection's token cache before it first authenticates
-            with patch.object(TokenCache, "__init__", lambda self, clock_=clock: _init_cache(self, clock_)):
-                connection.connect(params)
-        else:
-            connection.connect(params)
+    connection.connect(params)
     return connection
 
 
-def _init_cache(cache, clock):
-    cache._clock = clock
-    cache._guard = threading.Lock()
-    cache._entries = {}
-    cache._tenant_locks = {}
-
-
 class TestDefaultTenantAuthentication(TestCase):
-    def test_connect_authenticates_against_default_tenant_with_v1_flow(self):
+    def test_connect_does_not_request_a_token(self):
         fake = FakeMicrosoft()
-        connect(fake)
+        with patch("requests.post", side_effect=fake.post):
+            connect()
+        self.assertEqual(fake.token_requests, [])
+
+    def test_first_use_authenticates_against_default_tenant_with_v1_flow(self):
+        fake = FakeMicrosoft()
+        connection = connect()
+        with patch("requests.post", side_effect=fake.post):
+            connection.get_auth_token()
         self.assertEqual(len(fake.token_requests), 1)
         request = fake.token_requests[0]
         self.assertEqual(request["url"], f"https://login.microsoftonline.com/{DEFAULT_TENANT}/oauth2/token")
@@ -74,49 +70,90 @@ class TestDefaultTenantAuthentication(TestCase):
         self.assertIsNotNone(request["timeout"])
 
     def test_existing_connection_parameters_without_allowed_tenants_still_connect(self):
-        fake = FakeMicrosoft()
-        connection = connect(fake, allowed=None)
+        connection = connect(allowed=None)
         self.assertEqual(connection.allowed_tenants, frozenset())
         self.assertEqual(connection.tenant, DEFAULT_TENANT)
 
     def test_get_auth_token_without_arguments_is_unchanged_public_api(self):
         fake = FakeMicrosoft()
-        connection = connect(fake)
+        connection = connect()
         with patch("requests.post", side_effect=fake.post):
             token = connection.get_auth_token()
+            self.assertEqual(connection.get_auth_token(), token)
         self.assertEqual(token, f"token-{DEFAULT_TENANT}-1")
         self.assertEqual(Connection.get_headers(token)["Authorization"], f"Bearer {token}")
-        self.assertEqual(len(fake.token_requests), 1)  # served from cache
+        self.assertEqual(len(fake.token_requests), 1)  # second call served from the connection
 
     def test_failed_default_authentication_raises_and_names_tenant(self):
         fake = FakeMicrosoft(consented=set())
-        with self.assertRaises(PluginException) as ctx:
-            connect(fake)
+        connection = connect()
+        with patch("requests.post", side_effect=fake.post):
+            with self.assertRaises(PluginException) as ctx:
+                connection.get_auth_token()
         self.assertIn(DEFAULT_TENANT, ctx.exception.cause)
 
-    def test_connection_test_succeeds_and_reports_failure(self):
+    def test_connection_test_checks_default_tenant_credentials(self):
         fake = FakeMicrosoft()
-        connection = connect(fake)
-        self.assertEqual(connection.test(), {"success": True})
-        connection._token_cache = TokenCache()
+        connection = connect()
+        with patch("requests.post", side_effect=fake.post):
+            self.assertEqual(connection.test(), {"success": True})
+        self.assertEqual([r["tenant"] for r in fake.token_requests], [DEFAULT_TENANT])
         fake.consented = set()
+        connection = connect()
         with patch("requests.post", side_effect=fake.post):
             with self.assertRaises(ConnectionTestException):
                 connection.test()
 
 
+class TestOneTokenPerStep(TestCase):
+    """The override replaces the connection tenant before any token is requested."""
+
+    def setUp(self):
+        self.fake = FakeMicrosoft()
+        self.connection = connect(allowed=[SUBSIDIARY])
+        for patcher in (
+            patch("requests.post", side_effect=self.fake.post),
+            patch("requests.request", side_effect=self.fake.request),
+        ):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def test_override_requests_only_the_override_tenants_token(self):
+        self.connection.graph_request("GET", "/users/a", tenant_override=SUBSIDIARY)
+        self.connection.graph_request("GET", "/users/b", tenant_override=SUBSIDIARY)
+        self.assertEqual([r["tenant"] for r in self.fake.token_requests], [SUBSIDIARY])
+
+    def test_no_override_requests_only_the_default_tenants_token(self):
+        self.connection.graph_request("GET", "/users/a")
+        self.connection.graph_request("GET", "/users/b")
+        self.assertEqual([r["tenant"] for r in self.fake.token_requests], [DEFAULT_TENANT])
+
+    def test_rejected_override_requests_no_token_at_all(self):
+        with self.assertRaises(PluginException):
+            self.connection.graph_request("GET", "/users/a", tenant_override="notallowed.com")
+        self.assertEqual(self.fake.token_requests, [])
+
+
 class TestTenantResolution(TestCase):
     def setUp(self):
         self.fake = FakeMicrosoft()
-        self.connection = connect(self.fake, allowed=[SUBSIDIARY.upper(), SECOND_GUID, "  "])
+        self.connection = connect(allowed=[SUBSIDIARY.upper(), SECOND_GUID, "  "])
 
     def test_no_override_uses_connection_tenant(self):
         for value in (None, "", "   "):
             self.assertEqual(self.connection.resolve_tenant(value), DEFAULT_TENANT)
 
     def test_override_equal_to_default_is_allowed_without_allowlist(self):
-        connection = connect(self.fake, allowed=[])
+        connection = connect(allowed=[])
         self.assertEqual(connection.resolve_tenant(DEFAULT_TENANT.upper()), DEFAULT_TENANT)
+
+    def test_domain_override_of_a_guid_default_tenant_needs_the_allowlist(self):
+        # The plugin cannot know that a domain belongs to the connection's tenant GUID
+        connection = connect(allowed=[])
+        with self.assertRaises(PluginException):
+            connection.resolve_tenant("company.onmicrosoft.com")
+        connection = connect(allowed=["company.onmicrosoft.com"])
+        self.assertEqual(connection.resolve_tenant("company.onmicrosoft.com"), "company.onmicrosoft.com")
 
     @parameterized.expand(
         [
@@ -136,7 +173,7 @@ class TestTenantResolution(TestCase):
 
     def test_empty_allowlist_rejects_non_default_override(self):
         for allowed in (None, []):
-            connection = connect(self.fake, allowed=allowed)
+            connection = connect(allowed=allowed)
             with self.assertRaises(PluginException):
                 connection.resolve_tenant(SUBSIDIARY)
 
@@ -149,26 +186,27 @@ class TestTenantResolution(TestCase):
         ]
     )
     def test_invalid_override_is_rejected_before_any_request(self, _name, override):
-        before = len(self.fake.token_requests)
-        with self.assertRaises(PluginException) as ctx:
-            self.connection.resolve_tenant(override)
+        with patch("requests.post", side_effect=self.fake.post):
+            with self.assertRaises(PluginException) as ctx:
+                self.connection.resolve_tenant(override)
         self.assertIn("Tenant Override", ctx.exception.cause)
-        self.assertEqual(len(self.fake.token_requests), before)
+        self.assertEqual(self.fake.token_requests, [])
 
     def test_invalid_allowed_tenant_entry_fails_connect(self):
         with self.assertRaises(PluginException) as ctx:
-            connect(self.fake, allowed=[SUBSIDIARY, "https://evil.com"])
+            connect(allowed=[SUBSIDIARY, "https://evil.com"])
         self.assertIn("Allowed Tenants", ctx.exception.cause)
 
     def test_resolution_does_not_change_connection_state(self):
         self.connection.resolve_tenant(SUBSIDIARY)
         self.assertEqual(self.connection.tenant, DEFAULT_TENANT)
+        self.assertIsNone(self.connection._token)
 
 
 class TestTenantAuthentication(TestCase):
     def setUp(self):
         self.fake = FakeMicrosoft(consented={DEFAULT_TENANT, SUBSIDIARY, SECOND_GUID})
-        self.connection = connect(self.fake, allowed=[SUBSIDIARY, SECOND_GUID, OTHER])
+        self.connection = connect(allowed=[SUBSIDIARY, SECOND_GUID, OTHER])
         self.post = patch("requests.post", side_effect=self.fake.post)
         self.post.start()
         self.addCleanup(self.post.stop)
@@ -185,13 +223,11 @@ class TestTenantAuthentication(TestCase):
         self.assertTrue(token.startswith(f"token-{tenant}-"))
 
     def test_missing_consent_in_secondary_tenant_fails_naming_tenant_and_does_not_fall_back(self):
-        before = len(self.fake.token_requests)
         with self.assertRaises(PluginException) as ctx:
             self.connection.get_auth_token(OTHER)
         self.assertIn(OTHER, ctx.exception.cause)
         self.assertIn("AADSTS700016", ctx.exception.data)
-        new_requests = self.fake.token_requests[before:]
-        self.assertEqual([r["tenant"] for r in new_requests], [OTHER])  # only the requested tenant was tried
+        self.assertEqual([r["tenant"] for r in self.fake.token_requests], [OTHER])  # no default-tenant attempt
 
     def test_graph_request_with_failed_override_makes_no_graph_call(self):
         with patch("requests.request", side_effect=self.fake.request):
@@ -205,8 +241,6 @@ class TestTenantAuthentication(TestCase):
         self.assertEqual(self.connection.get_auth_token(), f"token-{DEFAULT_TENANT}-1")
 
     def test_unreachable_login_service_names_tenant(self):
-        import requests
-
         with patch("requests.post", side_effect=requests.exceptions.ConnectTimeout("boom secret?")):
             with self.assertRaises(PluginException) as ctx:
                 self.connection.get_auth_token(SUBSIDIARY)
@@ -214,59 +248,64 @@ class TestTenantAuthentication(TestCase):
         self.assertNotIn("app_secret", str(ctx.exception.data))
 
     def test_malformed_token_response_is_a_plugin_exception(self):
-        from fake_microsoft import FakeResponse
-
         with patch("requests.post", return_value=FakeResponse(200, {"no_token": True})):
             with self.assertRaises(PluginException) as ctx:
                 self.connection.get_auth_token(SUBSIDIARY)
         self.assertIn(SUBSIDIARY, ctx.exception.cause)
 
 
-class TestTokenCaching(TestCase):
-    def test_tokens_are_cached_per_tenant_and_never_shared(self):
+class TestTokenReuse(TestCase):
+    def test_token_is_reused_for_the_same_tenant_in_any_case(self):
         fake = FakeMicrosoft()
-        connection = connect(fake, allowed=[SUBSIDIARY, OTHER])
+        connection = connect(allowed=[SUBSIDIARY])
         with patch("requests.post", side_effect=fake.post):
             first = connection.get_auth_token(SUBSIDIARY)
             again = connection.get_auth_token("SUBSIDIARY.com")
-            other = connection.get_auth_token(OTHER)
-            default = connection.get_auth_token()
         self.assertEqual(first, again)
-        self.assertEqual(len({first, other, default}), 3)
-        self.assertEqual([r["tenant"] for r in fake.token_requests], [DEFAULT_TENANT, SUBSIDIARY, OTHER])
+        self.assertEqual(len(fake.token_requests), 1)
+
+    def test_a_token_is_never_returned_for_a_different_tenant(self):
+        fake = FakeMicrosoft()
+        connection = connect(allowed=[SUBSIDIARY, OTHER])
+        with patch("requests.post", side_effect=fake.post):
+            sequence = [None, SUBSIDIARY, OTHER, None, OTHER, SUBSIDIARY, SUBSIDIARY]
+            expected = [DEFAULT_TENANT, SUBSIDIARY, OTHER, DEFAULT_TENANT, OTHER, SUBSIDIARY, SUBSIDIARY]
+            for override, tenant in zip(sequence, expected):
+                self.assertTrue(connection.get_auth_token(override).startswith(f"token-{tenant}-"))
 
     def test_token_expires_using_microsoft_lifetime_minus_safety_margin(self):
         clock = FakeClock()
         fake = FakeMicrosoft(expires_in="3600")
-        connection = connect(fake, allowed=[SUBSIDIARY], clock=clock)
-        with patch("requests.post", side_effect=fake.post):
+        connection = connect(allowed=[SUBSIDIARY])
+        with patch("requests.post", side_effect=fake.post), patch("time.monotonic", clock):
             connection.get_auth_token(SUBSIDIARY)
-            clock.now += 3600 - 300 - 1  # still inside the safety margin
+            clock.now += 3600 - 300 - 1  # still outside the safety margin
             connection.get_auth_token(SUBSIDIARY)
-            self.assertEqual(len(fake.token_requests), 2)  # default (connect) + subsidiary
+            self.assertEqual(len(fake.token_requests), 1)
             clock.now += 2  # now within 300s of expiry
             connection.get_auth_token(SUBSIDIARY)
-        self.assertEqual(len(fake.token_requests), 3)
+        self.assertEqual(len(fake.token_requests), 2)
 
     def test_short_lifetime_from_microsoft_is_respected(self):
         clock = FakeClock()
         fake = FakeMicrosoft(expires_in="900")
-        connection = connect(fake, allowed=[SUBSIDIARY], clock=clock)
-        with patch("requests.post", side_effect=fake.post):
+        connection = connect(allowed=[SUBSIDIARY])
+        with patch("requests.post", side_effect=fake.post), patch("time.monotonic", clock):
             connection.get_auth_token(SUBSIDIARY)
             clock.now += 599
             connection.get_auth_token(SUBSIDIARY)
-            self.assertEqual(len(fake.token_requests), 2)
+            self.assertEqual(len(fake.token_requests), 1)
             clock.now += 2
             connection.get_auth_token(SUBSIDIARY)
-        self.assertEqual(len(fake.token_requests), 3)
+        self.assertEqual(len(fake.token_requests), 2)
 
-    @parameterized.expand([("missing", None), ("garbage", "soon"), ("none_value", "")])
+    @parameterized.expand([("missing", None), ("garbage", "soon"), ("empty", "")])
     def test_missing_or_invalid_lifetime_falls_back_to_one_hour_minus_margin(self, _name, expires_in):
         clock = FakeClock()
         fake = FakeMicrosoft(expires_in=expires_in)
-        connection = connect(fake, clock=clock)
-        with patch("requests.post", side_effect=fake.post):
+        connection = connect()
+        with patch("requests.post", side_effect=fake.post), patch("time.monotonic", clock):
+            connection.get_auth_token()
             clock.now += 3299
             connection.get_auth_token()
             self.assertEqual(len(fake.token_requests), 1)
@@ -274,19 +313,20 @@ class TestTokenCaching(TestCase):
             connection.get_auth_token()
         self.assertEqual(len(fake.token_requests), 2)
 
-    def test_lifetime_shorter_than_margin_is_never_cached(self):
+    def test_lifetime_shorter_than_margin_is_never_reused(self):
         fake = FakeMicrosoft(expires_in="120")
-        connection = connect(fake, allowed=[SUBSIDIARY])
+        connection = connect(allowed=[SUBSIDIARY])
         with patch("requests.post", side_effect=fake.post):
             connection.get_auth_token(SUBSIDIARY)
             connection.get_auth_token(SUBSIDIARY)
-        self.assertEqual([r["tenant"] for r in fake.token_requests].count(SUBSIDIARY), 2)
+        self.assertEqual(len(fake.token_requests), 2)
 
-    def test_reconnect_discards_tokens(self):
+    def test_reconnect_discards_token_and_allowlist(self):
         fake = FakeMicrosoft()
-        connection = connect(fake, allowed=[SUBSIDIARY])
+        connection = connect(allowed=[SUBSIDIARY])
         with patch("requests.post", side_effect=fake.post):
             connection.get_auth_token(SUBSIDIARY)
+            self.assertIsNotNone(connection._token)
             connection.connect(
                 {
                     Input.TENANT_ID: DEFAULT_TENANT,
@@ -294,6 +334,7 @@ class TestTokenCaching(TestCase):
                     Input.APPLICATION_SECRET: {"secretKey": "app_secret"},
                 }
             )
+            self.assertIsNone(connection._token)
             with self.assertRaises(PluginException):
                 connection.get_auth_token(SUBSIDIARY)  # no longer allowed after reconnect without the allowlist
 
@@ -301,7 +342,7 @@ class TestTokenCaching(TestCase):
 class TestGraphRequest(TestCase):
     def setUp(self):
         self.fake = FakeMicrosoft()
-        self.connection = connect(self.fake, allowed=[SUBSIDIARY])
+        self.connection = connect(allowed=[SUBSIDIARY])
         for patcher in (
             patch("requests.post", side_effect=self.fake.post),
             patch("requests.request", side_effect=self.fake.request),
@@ -315,7 +356,7 @@ class TestGraphRequest(TestCase):
         first, second = self.fake.graph_requests
         self.assertEqual(first["url"], f"{GRAPH}/users/john@company.com")
         self.assertEqual(second["url"], f"{GRAPH}/users/jane@subsidiary.com")
-        self.assertEqual(first["token"], f"token-{DEFAULT_TENANT}-1")
+        self.assertTrue(first["token"].startswith(f"token-{DEFAULT_TENANT}-"))
         self.assertTrue(second["token"].startswith(f"token-{SUBSIDIARY}-"))
 
     def test_timeout_is_always_set_and_can_be_overridden(self):
@@ -336,7 +377,7 @@ class TestGraphRequest(TestCase):
         self.connection.graph_request("GET", "/users/a", tenant_override=SUBSIDIARY)
         self.assertEqual(self.connection.tenant, DEFAULT_TENANT)
         self.connection.graph_request("GET", "/users/a")
-        self.assertEqual(self.fake.graph_requests[-1]["token"], f"token-{DEFAULT_TENANT}-1")
+        self.assertTrue(self.fake.graph_requests[-1]["token"].startswith(f"token-{DEFAULT_TENANT}-"))
 
     @parameterized.expand(
         [
@@ -367,81 +408,59 @@ class TestGraphRequest(TestCase):
         self.assertEqual(graph[0]["token"], token)
         self.assertNotEqual(graph[1]["token"], token)
         self.assertTrue(graph[1]["token"].startswith(f"token-{SUBSIDIARY}-"))
-        self.assertEqual(
-            [r["tenant"] for r in self.fake.token_requests if r["tenant"] != DEFAULT_TENANT], [SUBSIDIARY, SUBSIDIARY]
-        )
-
-    def test_401_refresh_does_not_touch_other_tenants_tokens(self):
-        default_token = self.connection.get_auth_token()
-        sub_token = self.connection.get_auth_token(SUBSIDIARY)
-        self.fake.force_401_for.add(sub_token)
-        self.connection.graph_request("GET", "/users/a", tenant_override=SUBSIDIARY)
-        self.assertEqual(self.connection.get_auth_token(), default_token)
+        self.assertEqual([r["tenant"] for r in self.fake.token_requests], [SUBSIDIARY, SUBSIDIARY])
 
     def test_persistent_401_raises_naming_tenant_and_retries_only_once(self):
-        with patch("requests.request", return_value=self.fake_401()) as mocked:
+        with patch("requests.request", return_value=FakeResponse(401, {"error": "invalid"})) as mocked:
             with self.assertRaises(PluginException) as ctx:
                 self.connection.graph_request("POST", "/users/a/revokeSignInSessions", tenant_override=SUBSIDIARY)
         self.assertEqual(mocked.call_count, 2)
         self.assertIn(SUBSIDIARY, ctx.exception.cause)
 
     def test_non_401_errors_are_returned_without_retry(self):
-        from fake_microsoft import FakeResponse
-
         with patch("requests.request", return_value=FakeResponse(403, {"error": "forbidden"})) as mocked:
             response = self.connection.graph_request("PATCH", "/users/a", json={})
         self.assertEqual(response.status_code, 403)
         self.assertEqual(mocked.call_count, 1)
 
-    @staticmethod
-    def fake_401():
-        from fake_microsoft import FakeResponse
-
-        return FakeResponse(401, {"error": "invalid"})
-
 
 class TestConcurrency(TestCase):
-    def test_parallel_actions_for_different_tenants_use_their_own_tokens(self):
+    def test_parallel_requests_for_different_tenants_never_use_another_tenants_token(self):
         tenants = [SUBSIDIARY, OTHER, SECOND_GUID, None]
+        expected_tenant = {f"t{index}": tenant or DEFAULT_TENANT for index, tenant in enumerate(tenants)}
         fake = FakeMicrosoft()
-        connection = connect(fake, allowed=[SUBSIDIARY, OTHER, SECOND_GUID])
-        errors, results = [], []
+        connection = connect(allowed=[SUBSIDIARY, OTHER, SECOND_GUID])
+        errors = []
         barrier = threading.Barrier(len(tenants) * 5)
 
-        def worker(tenant):
+        def worker(label, tenant):
             try:
                 barrier.wait(timeout=10)
                 for _ in range(10):
-                    connection.graph_request("GET", "/users/a", tenant_override=tenant)
-                results.append(tenant)
+                    connection.graph_request("GET", f"/users/{label}", tenant_override=tenant)
             except Exception as error:  # pylint: disable=broad-except
                 errors.append(error)
 
         with patch("requests.post", side_effect=fake.post), patch("requests.request", side_effect=fake.request):
-            threads = [threading.Thread(target=worker, args=(tenant,)) for tenant in tenants for _ in range(5)]
+            threads = [
+                threading.Thread(target=worker, args=(f"t{index}", tenant))
+                for index, tenant in enumerate(tenants)
+                for _ in range(5)
+            ]
             for thread in threads:
                 thread.start()
             for thread in threads:
                 thread.join(timeout=30)
         self.assertEqual(errors, [])
-        self.assertEqual(len(results), len(threads))
+        self.assertEqual(len(fake.graph_requests), len(threads) * 10)
         for call in fake.graph_requests:
-            self.assertIn("-", call["token"])
-        by_tenant = {}
-        for call in fake.graph_requests:
-            tenant_of_token = call["token"][len("token-") : call["token"].rindex("-")]
-            by_tenant.setdefault(tenant_of_token, 0)
-            by_tenant[tenant_of_token] += 1
-        self.assertEqual(by_tenant, {SUBSIDIARY: 50, OTHER: 50, SECOND_GUID: 50, DEFAULT_TENANT: 50})
-        # Each tenant authenticated exactly once despite 5 concurrent callers (default also authenticated in connect)
-        requested = [r["tenant"] for r in fake.token_requests]
-        for tenant in (SUBSIDIARY, OTHER, SECOND_GUID, DEFAULT_TENANT):
-            self.assertEqual(requested.count(tenant), 1, tenant)
+            label = call["url"].rsplit("/", 1)[1]
+            self.assertTrue(call["token"].startswith(f"token-{expected_tenant[label]}-"), (label, call["token"]))
         self.assertEqual(connection.tenant, DEFAULT_TENANT)
 
-    def test_one_slow_tenant_does_not_block_another(self):
+    def test_a_slow_tenant_does_not_block_another(self):
         fake = FakeMicrosoft()
-        connection = connect(fake, allowed=[SUBSIDIARY, OTHER])
+        connection = connect(allowed=[SUBSIDIARY, OTHER])
         release, started = threading.Event(), threading.Event()
         original_post = fake.post
 
@@ -456,7 +475,7 @@ class TestConcurrency(TestCase):
             slow = threading.Thread(target=lambda: outcome.setdefault("slow", connection.get_auth_token(SUBSIDIARY)))
             slow.start()
             self.assertTrue(started.wait(timeout=10))
-            other = connection.get_auth_token(OTHER)  # must complete while subsidiary is still waiting
+            other = connection.get_auth_token(OTHER)  # completes while the subsidiary request is still waiting
             self.assertIn(OTHER, other)
             self.assertNotIn("slow", outcome)
             release.set()
@@ -469,10 +488,10 @@ class TestSecretsAreNotLogged(TestCase):
         fake = FakeMicrosoft(consented={DEFAULT_TENANT, SUBSIDIARY})
         with self.assertLogs(level="DEBUG") as logs:
             logging.getLogger("connection logger").info("start")
-            connection = connect(fake, allowed=[SUBSIDIARY, OTHER])
+            connection = connect(allowed=[SUBSIDIARY, OTHER])
             with patch("requests.post", side_effect=fake.post), patch("requests.request", side_effect=fake.request):
                 token = connection.get_auth_token(SUBSIDIARY)
-                self.fake_forced_401(fake, token)
+                fake.force_401_for.add(token)
                 connection.graph_request("GET", "/users/a", tenant_override=SUBSIDIARY)
                 with self.assertRaises(PluginException) as ctx:
                     connection.get_auth_token(OTHER)
@@ -482,7 +501,3 @@ class TestSecretsAreNotLogged(TestCase):
         self.assertNotIn("app_secret", output)
         for issued in fake.valid_tokens | {token}:
             self.assertNotIn(issued, output)
-
-    @staticmethod
-    def fake_forced_401(fake, token):
-        fake.force_401_for.add(token)
