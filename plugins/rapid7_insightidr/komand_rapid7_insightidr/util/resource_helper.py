@@ -1,6 +1,7 @@
 import asyncio
 import base64
 import json
+import logging
 import random
 import re
 import time
@@ -15,6 +16,7 @@ from insightconnect_plugin_runtime.helper import clean
 from komand_rapid7_insightidr.connection import Connection
 from komand_rapid7_insightidr.util.constants import (
     DEFAULT_ERROR_MESSAGE,
+    LABEL_REQUEST_TIMEOUT_SECONDS,
     REQUEST_TIMEOUT_SECONDS,
     RETRY_BACKOFF_SECONDS,
     RETRY_JITTER_SECONDS,
@@ -31,18 +33,36 @@ def _get_async_session(headers) -> aiohttp.ClientSession:
     :return: aiohttp ClientSession
     """
 
-    return aiohttp.ClientSession(connector=aiohttp.TCPConnector(verify_ssl=False), headers=headers)
+    return aiohttp.ClientSession(
+        connector=aiohttp.TCPConnector(verify_ssl=False),
+        headers=headers,
+        timeout=aiohttp.ClientTimeout(total=LABEL_REQUEST_TIMEOUT_SECONDS),
+    )
 
 
-async def get_label_for_id(label_id: str, url: str, session: aiohttp.ClientSession) -> dict:
-    response = await session.get(f"{url}log_search/management/labels/{label_id}")
-    if response.status == 200:
+async def get_label_for_id(label_id: str, url: str, session: aiohttp.ClientSession, logger: logging.Logger) -> dict:
+    # A lookup that keeps failing only drops this label's name, so the query's events are still returned
+    for attempt in range(1, RETRY_MAX_ATTEMPTS + 1):
         try:
-            resp_json = await response.json()
-            return {"id": label_id, "name": resp_json.get("label", {}).get("name")}
-        except json.JSONDecodeError:
+            response = await session.get(f"{url}log_search/management/labels/{label_id}")
+            if response.status == 200:
+                resp_json = await response.json()
+                return {"id": label_id, "name": resp_json.get("label", {}).get("name")}
+            if response.status not in RETRYABLE_STATUS_CODES:
+                return {}
+            failure = f"status code {response.status}"
+        except (json.JSONDecodeError, aiohttp.ContentTypeError):
             return {}
+        except (aiohttp.ClientError, asyncio.TimeoutError) as error:
+            failure = f"{type(error).__name__}: {error}"
+        if attempt < RETRY_MAX_ATTEMPTS:
+            backoff = RETRY_BACKOFF_SECONDS[min(attempt - 1, len(RETRY_BACKOFF_SECONDS) - 1)]
+            await asyncio.sleep(backoff + random.uniform(0, RETRY_JITTER_SECONDS))  # nosec B311 - jitter timing only
 
+    logger.info(
+        f"Could not get the name of label {label_id} after {RETRY_MAX_ATTEMPTS} attempts ({failure}). "
+        "Returning the events without it."
+    )
     return {}
 
 
@@ -156,7 +176,7 @@ class ResourceHelper(object):
                     return response
                 backoff = RETRY_BACKOFF_SECONDS[min(attempt - 1, len(RETRY_BACKOFF_SECONDS) - 1)]
                 backoff += random.uniform(0, RETRY_JITTER_SECONDS)  # nosec B311 - jitter timing, not security-sensitive
-                self.logger.warning(
+                self.logger.info(
                     f"InsightIDR returned a transient status code of {response.status_code} "
                     f"(request ID: {correlation_id}). Retrying in {backoff:.1f}s "
                     f"(attempt {attempt + 1} of {RETRY_MAX_ATTEMPTS})."
@@ -351,7 +371,9 @@ class ResourceHelper(object):
             for label_id in label_ids:
                 tasks.append(
                     asyncio.ensure_future(
-                        get_label_for_id(label_id=label_id, url=connection.url, session=async_session)
+                        get_label_for_id(
+                            label_id=label_id, url=connection.url, session=async_session, logger=connection.logger
+                        )
                     )
                 )
 
