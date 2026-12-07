@@ -19,7 +19,7 @@ from util import Util
 
 
 @patch("requests.Session.send", side_effect=Util.mocked_requests)
-@patch("aiohttp.ClientSession.get", side_effect=Util.mocked_async_requests)
+@patch("requests.get", side_effect=Util.mocked_label_requests)
 class TestAdvancedQueryOnLogSet(TestCase):
     @classmethod
     def setUpClass(cls) -> None:
