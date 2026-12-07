@@ -18,15 +18,16 @@ sdk:
   version: 6.6.1
   user: nobody
 key_features:
-- Check an IP address for VPN, privacy relay and Tor use, with its hostname, country and ASN, with no API key
+- Check an IP address for privacy relay and Tor use, with its hostname, country and ASN. It works without an API key, unlimited
+- With a free API key, add VPN detection
 - With a paid API key, add hosting, CDN and residential, datacenter, mobile and public proxy detection, each with its provider,
   its confidence and the date last seen, the city, the organization and the abuse contact
 requirements:
-- None for the VPN, relay, Tor and anycast flags, the hostname, the country and the ASN. A paid [VPNDetection API key](https://vpndetection.io/pricing)
-  adds the hosting, CDN, proxy and service flags, the providers, the city, the organization and the abuse contact
+- None for the relay, Tor and anycast flags, the hostname, the country and the ASN. A free [VPNDetection API key](https://vpndetection.io/pricing)
+  adds the VPN flag, and a paid one the hosting, CDN, proxy and service flags, the providers, the city, the organization and the abuse contact
 troubleshooting:
 - 'Without a paid API key, the `partial` output is `true` and the flags that need one are left out: a missing flag means
-  unknown, not false'
+  unknown, not false. Without any key `is_vpn` can be left out too, and a free key keeps it'
 - 'Once the organization''s quota is used, VPNDetection answers only the basics, and the action fails
   rather than return them: check the plan''s usage in your VPNDetection account'
 - A private or reserved address answers `is_bogon` `true` and nothing else
@@ -269,8 +270,8 @@ types:
 connection:
   api_key:
     title: API Key
-    description: 'VPNDetection API key. Optional: without one the plugin answers the VPN, relay, Tor and anycast flags, the
-      hostname, the country and the ASN'
+    description: 'VPNDetection API key. Optional: without one the plugin answers the relay, Tor and anycast flags, the
+      hostname, the country and the ASN, and a free key adds the VPN flag'
     type: credential_secret_key
     required: false
     example: 9de5069c5afe602b2ea0a04b66beb2c0
@@ -300,9 +301,9 @@ actions:
         example: false
       is_vpn:
         title: Is VPN
-        description: Whether the address is a VPN server's exit
+        description: Whether the address is a VPN server's exit (needs an API key, a free one included)
         type: boolean
-        required: true
+        required: false
         example: false
       is_relay:
         title: Is Relay
@@ -474,7 +475,7 @@ actions:
         required: false
       partial:
         title: Partial
-        description: True when the answer lacks the flags that need a paid API key, as it does without one. A missing flag then
+        description: True when the answer lacks a flag that needs an API key, as it does without a paid one. A missing flag then
           means unknown, not false
         type: boolean
         required: true

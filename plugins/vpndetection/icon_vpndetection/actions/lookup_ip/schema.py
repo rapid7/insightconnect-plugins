@@ -227,7 +227,7 @@ class LookupIpOutput(insightconnect_plugin_runtime.Output):
     "is_vpn": {
       "type": "boolean",
       "title": "Is VPN",
-      "description": "Whether the address is a VPN server's exit",
+      "description": "Whether the address is a VPN server's exit (needs an API key, a free one included)",
       "order": 3
     },
     "is_web": {
@@ -251,7 +251,7 @@ class LookupIpOutput(insightconnect_plugin_runtime.Output):
     "partial": {
       "type": "boolean",
       "title": "Partial",
-      "description": "True when the answer lacks the flags that need a paid API key, as it does without one. A missing flag then means unknown, not false",
+      "description": "True when the answer lacks a flag that needs an API key, as it does without a paid one. A missing flag then means unknown, not false",
       "order": 34
     },
     "pubproxy": {
@@ -291,7 +291,6 @@ class LookupIpOutput(insightconnect_plugin_runtime.Output):
     "is_bogon",
     "is_relay",
     "is_tor",
-    "is_vpn",
     "partial"
   ],
   "definitions": {

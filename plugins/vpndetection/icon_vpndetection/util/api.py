@@ -8,8 +8,10 @@ TIMEOUT = 10
 USER_AGENT = "rapid7-insightconnect-vpndetection/1.0.0"
 
 DETECTIONS = ("vpn", "relay", "tor", "hosting", "cdn", "resproxy", "dcproxy", "mobproxy", "pubproxy")
-# Without a key the API leaves these flags out: that must not read as a clean address.
+# An answer can leave these flags out (is_vpn without a key, the rest without a paid one): that must not
+# read as a clean address.
 KEYED_FLAGS = (
+    "is_vpn",
     "is_hosting",
     "is_cdn",
     "is_resproxy",
@@ -24,7 +26,7 @@ KEYED_FLAGS = (
     "is_dns_resolver",
     "is_bittorrent",
 )
-KEYLESS_FLAGS = ("is_bogon", "is_vpn", "is_relay", "is_tor", "is_anycast")
+KEYLESS_FLAGS = ("is_bogon", "is_relay", "is_tor", "is_anycast")
 DETECTION_FIELDS = ("provider", "provider_name", "confidence", "last_seen")
 LOCATION_FIELDS = (
     "continent",

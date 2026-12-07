@@ -16,7 +16,7 @@ class ConnectionSchema(insightconnect_plugin_runtime.Input):
     "api_key": {
       "$ref": "#/definitions/credential_secret_key",
       "title": "API Key",
-      "description": "VPNDetection API key. Optional: without one the plugin answers the VPN, relay, Tor and anycast flags, the hostname, the country and the ASN",
+      "description": "VPNDetection API key. Optional: without one the plugin answers the relay, Tor and anycast flags, the hostname, the country and the ASN, and a free key adds the VPN flag",
       "order": 1
     }
   },

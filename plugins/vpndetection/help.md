@@ -4,12 +4,13 @@ Check whether an IP address is a VPN, a privacy relay, a Tor node, a hosting or 
 
 # Key Features
 
-* Check an IP address for VPN, privacy relay and Tor use, with its hostname, country and ASN, with no API key
+* Check an IP address for privacy relay and Tor use, with its hostname, country and ASN. It works without an API key, unlimited
+* With a free API key, add VPN detection
 * With a paid API key, add hosting, CDN and residential, datacenter, mobile and public proxy detection, each with its provider, its confidence and the date last seen, the city, the organization and the abuse contact
 
 # Requirements
 
-* None for the VPN, relay, Tor and anycast flags, the hostname, the country and the ASN. A paid [VPNDetection API key](https://vpndetection.io/pricing) adds the hosting, CDN, proxy and service flags, the providers, the city, the organization and the abuse contact
+* None for the relay, Tor and anycast flags, the hostname, the country and the ASN. A free [VPNDetection API key](https://vpndetection.io/pricing) adds the VPN flag, and a paid one the hosting, CDN, proxy and service flags, the providers, the city, the organization and the abuse contact
 
 # Supported Product Versions
 
@@ -23,7 +24,7 @@ The connection configuration accepts the following parameters:
 
 |Name|Type|Default|Required|Description|Enum|Example|Placeholder|Tooltip|
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-|api_key|credential_secret_key|None|False|VPNDetection API key. Optional: without one the plugin answers the VPN, relay, Tor and anycast flags, the hostname, the country and the ASN|None|9de5069c5afe602b2ea0a04b66beb2c0|None|None|
+|api_key|credential_secret_key|None|False|VPNDetection API key. Optional: without one the plugin answers the relay, Tor and anycast flags, the hostname, the country and the ASN, and a free key adds the VPN flag|None|9de5069c5afe602b2ea0a04b66beb2c0|None|None|
 
 Example input:
 
@@ -85,11 +86,11 @@ Example input:
 |is_smtp|boolean|False|Whether the address runs an SMTP server (needs a paid API key)|False|
 |is_ssh|boolean|False|Whether the address runs an SSH server (needs a paid API key)|False|
 |is_tor|boolean|True|Whether the address is a Tor node|True|
-|is_vpn|boolean|True|Whether the address is a VPN server's exit|False|
+|is_vpn|boolean|False|Whether the address is a VPN server's exit (needs an API key, a free one included)|False|
 |is_web|boolean|False|Whether the address runs a web server (needs a paid API key)|False|
 |location|location|False|Where the address is: the country without a paid API key, down to the city with one|None|
 |mobproxy|detection|False|Mobile Proxy detection: the provider, the confidence and the date the address was last seen as one|None|
-|partial|boolean|True|True when the answer lacks the flags that need a paid API key, as it does without one. A missing flag then means unknown, not false|True|
+|partial|boolean|True|True when the answer lacks a flag that needs an API key, as it does without a paid one. A missing flag then means unknown, not false|True|
 |pubproxy|detection|False|Public Proxy detection: the provider, the confidence and the date the address was last seen as one|None|
 |relay|detection|False|Relay detection: the provider, the confidence and the date the address was last seen as one|None|
 |resproxy|detection|False|Residential Proxy detection: the provider, the confidence and the date the address was last seen as one|None|
@@ -284,7 +285,7 @@ Example output:
 
 ## Troubleshooting
 
-* Without a paid API key, the `partial` output is `true` and the flags that need one are left out: a missing flag means unknown, not false
+* Without a paid API key, the `partial` output is `true` and the flags that need one are left out: a missing flag means unknown, not false. Without any key `is_vpn` can be left out too, and a free key keeps it
 * Once the organization's quota is used, VPNDetection answers only the basics, and the action fails rather than return them: check the plan's usage in your VPNDetection account
 * A private or reserved address answers `is_bogon` `true` and nothing else
 * An invalid API key fails the connection test with a 401 error: check the key in your VPNDetection account

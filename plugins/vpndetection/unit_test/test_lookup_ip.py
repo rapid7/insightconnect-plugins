@@ -47,6 +47,15 @@ class TestLookupIp(TestCase):
         self.assertTrue(actual["is_tor"])
         self.assertNotIn("is_hosting", actual)
 
+    def test_answer_without_vpn_flag_leaves_it_unknown(self, mock_request: Mock) -> None:
+        # A keyless answer can leave out is_vpn, which must not read as false.
+        action = Util.default_connector(LookupIp())
+        actual = action.run({"address": "185.220.101.3"})
+        self.assertNotIn("is_vpn", actual)
+        self.assertTrue(actual["partial"])
+        self.assertTrue(actual["is_tor"])
+        validate(actual, action.output.schema)
+
     def test_capped_answer_fails(self, mock_request: Mock) -> None:
         # Past the organization's quota, the basics leave out is_vpn, which must not read as false.
         with self.assertRaises(PluginException) as context:

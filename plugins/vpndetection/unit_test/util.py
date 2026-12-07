@@ -49,6 +49,8 @@ class Util:
             return MockResponse(200, "lookup_keyless.json.resp")
         if url == "https://api.vpndetection.io/185.220.101.2":
             return MockResponse(200, "lookup_capped.json.resp")
+        if url == "https://api.vpndetection.io/185.220.101.3":
+            return MockResponse(200, "lookup_basics.json.resp")
         if url == "https://api.vpndetection.io/188.42.45.201":
             return MockResponse(200, "lookup_keyed.json.resp")
         if url == "https://api.vpndetection.io/10.0.0.1":
