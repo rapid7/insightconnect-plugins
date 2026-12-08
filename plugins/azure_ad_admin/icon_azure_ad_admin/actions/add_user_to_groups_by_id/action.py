@@ -4,7 +4,6 @@ from .schema import AddUserToGroupsByIdInput, AddUserToGroupsByIdOutput, Input, 
 # Custom imports below
 from icon_azure_ad_admin.util.get_user_info import get_user_info
 from insightconnect_plugin_runtime.exceptions import PluginException
-import requests
 
 
 class AddUserToGroupsById(insightconnect_plugin_runtime.Action):
@@ -17,21 +16,22 @@ class AddUserToGroupsById(insightconnect_plugin_runtime.Action):
         )
 
     def run(self, params={}):
+        # START INPUT BINDING - DO NOT REMOVE - ANY INPUTS BELOW WILL UPDATE WITH YOUR PLUGIN SPEC AFTER REGENERATION
         group_ids = params.get(Input.GROUP_ID)
         user_id = params.get(Input.USER_ID)
+        tenant_override = params.get(Input.TENANT_OVERRIDE, "")
+        # END INPUT BINDING - DO NOT REMOVE
 
         self.logger.info(f"Getting user info: {user_id}")
-        user_response = get_user_info(self.connection, user_id, self.logger)
+        user_response = get_user_info(self.connection, user_id, self.logger, tenant_override)
         user_object = user_response.json()
-        user = {"@odata.id": f"https://graph.microsoft.com/v1.0/{self.connection.tenant}/users/{user_object.get('id')}"}
-
-        headers = self.connection.get_headers(self.connection.get_auth_token())
+        user = {"@odata.id": f"https://graph.microsoft.com/v1.0/users/{user_object.get('id')}"}
 
         for group_id in group_ids:
-            add_to_group_endpoint = (
-                f"https://graph.microsoft.com/v1.0/{self.connection.tenant}/groups/{group_id}/members/$ref"
+            add_to_group_endpoint = f"/groups/{group_id}/members/$ref"
+            result = self.connection.graph_request(
+                "POST", add_to_group_endpoint, tenant_override=tenant_override, json=user
             )
-            result = requests.post(add_to_group_endpoint, json=user, headers=headers)
             if not result.status_code == 204:
                 raise PluginException(
                     cause=f"Add User to Group call returned an unexpected response: {result.status_code}",

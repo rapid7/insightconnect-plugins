@@ -10,8 +10,6 @@ from insightconnect_plugin_runtime.exceptions import PluginException
 from insightconnect_plugin_runtime.helper import clean
 
 # Custom imports below
-from icon_azure_ad_admin.util.komand_clean_with_nulls import remove_null_and_clean
-
 from .schema import Component, Input, Output, RiskDetectionInput, RiskDetectionOutput
 
 DEFAULT_REQUESTS_TIMEOUT = 30
@@ -137,7 +135,7 @@ class RiskDetection(insightconnect_plugin_runtime.Trigger):
             # Cleaning out the response records and sorting them out manually in ascending order
             # because MS Graph API was not ordering them properly
             return sorted(
-                remove_null_and_clean(response.json()["value"]),
+                clean(response.json()["value"]),
                 key=lambda element: self.parse_datetime(element.get(DETECTED_RISK_DATE_FIELD)),
             )
         except KeyError:

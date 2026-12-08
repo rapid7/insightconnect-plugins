@@ -9,6 +9,7 @@ class Component:
 
 class Input:
     DEVICEID = "deviceId"
+    TENANT_OVERRIDE = "tenant_override"
 
 
 class Output:
@@ -26,6 +27,12 @@ class EnableDeviceInput(insightconnect_plugin_runtime.Input):
       "title": "Device ID",
       "description": "ID of the device",
       "order": 1
+    },
+    "tenant_override": {
+      "type": "string",
+      "title": "Tenant Override",
+      "description": "Optional tenant ID (GUID) or verified tenant domain to authenticate against for this action, using the connection's application credentials. Must match the connection's Tenant ID or be listed in the connection's Allowed Tenants. If empty, the connection's Tenant ID is used. Use the same value for every step that targets the same user, group or device",
+      "order": 2
     }
   },
   "required": [

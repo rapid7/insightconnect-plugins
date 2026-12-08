@@ -1,5 +1,4 @@
 import insightconnect_plugin_runtime
-import requests
 from insightconnect_plugin_runtime.helper import clean
 
 from .schema import SearchDeviceInput, SearchDeviceOutput, Input, Output, Component
@@ -24,11 +23,11 @@ class SearchDevice(insightconnect_plugin_runtime.Action):
         order_by = params.get(Input.ORDERBY, "")
         search = params.get(Input.SEARCH, "")
         select = params.get(Input.SELECT, [])
+        tenant_override = params.get(Input.TENANT_OVERRIDE, "")
         # END INPUT BINDING - DO NOT REMOVE
 
-        # Get headers with authentication token
-        headers = self.connection.get_headers(self.connection.get_auth_token())
-        headers["ConsistencyLevel"] = "eventual"
+        # The access token header is added by the connection
+        headers = {"ConsistencyLevel": "eventual"}
 
         # Prepare search parameters
         search_params = {
@@ -40,15 +39,16 @@ class SearchDevice(insightconnect_plugin_runtime.Action):
         }
 
         # Configure initial URL
-        url = Endpoint.DEVICES.format(self.connection.tenant)
+        url = Endpoint.DEVICES
 
         # Limit to 1,000 iterations to avoid infinite loops (which gives total of max 100 000 devices)
         devices, total_devices = [], 0
         for _ in range(1_000):
-            response = requests.request(
+            response = self.connection.graph_request(
                 method="GET",
-                url=url,
-                params=clean(search_params) if url == Endpoint.DEVICES.format(self.connection.tenant) else None,
+                path=url,
+                tenant_override=tenant_override,
+                params=clean(search_params) if url == Endpoint.DEVICES else None,
                 headers=headers,
             )
             raise_for_status(response)
