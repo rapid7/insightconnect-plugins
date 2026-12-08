@@ -1,7 +1,7 @@
 import insightconnect_plugin_runtime
 from .schema import ConnectionSchema, Input
 from netmiko import ConnectHandler
-from netmiko.ssh_exception import SSHException
+from netmiko.exceptions import SSHException
 from insightconnect_plugin_runtime.exceptions import ConnectionTestException
 from os import path
 import os
@@ -60,7 +60,6 @@ class Connection(insightconnect_plugin_runtime.Connection):
 
         if self.parameters.get(Input.KEY, {}).get("privateKey"):
             self.logger.info("Using key...")
-            self.logger.info(self.parameters)
             return self.connect_key(self.parameters)
         else:
             self.logger.info("Using password...")
