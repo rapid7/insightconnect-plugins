@@ -50,18 +50,18 @@ class Util:
             return my_file.read()
 
     @staticmethod
-    async def mocked_async_requests(*args, **kwargs):
+    def mocked_label_requests(*args, **kwargs):
         class MockResponse:
             def __init__(self, filename, status_code) -> None:
                 self.filename = filename
-                self.status = status_code
+                self.status_code = status_code
                 self.text = "This is some error text"
 
             def raise_for_status(self):
-                if self.status == 404:
+                if self.status_code == 404:
                     raise HTTPError("Not found", response=self)
 
-            async def json(self):
+            def json(self):
                 if self.filename == "error":
                     raise PluginException(preset=PluginException.Preset.SERVER_ERROR)
                 if self.filename == "empty":
