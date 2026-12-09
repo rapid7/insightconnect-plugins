@@ -45,6 +45,17 @@ class TimelineLookup(insightconnect_plugin_runtime.Action):
                 assistance="Please provide a valid IPv4 Address.",
             )
 
+        except Exception as error:
+            # SDK 3.2.1 swallows the HTTP error of every timeline field and raises a plain Exception when all failed
+            raise PluginException(
+                cause="GreyNoise timeline lookup failed for every field.",
+                assistance=(
+                    "Check the API key and its access to the timeline endpoint, and the network. "
+                    "GreyNoise may also hold no timeline data for this IP."
+                ),
+                data=str(error),
+            ) from error
+
         metadata = resp.get("metadata") if isinstance(resp, dict) else None
         data = resp.get("data") if isinstance(resp, dict) and isinstance(resp.get("data"), list) else []
         output = {Output.IP: ip_address, Output.DATA: data}
