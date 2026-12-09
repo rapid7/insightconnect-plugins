@@ -1,16 +1,20 @@
 import os
 import sys
+from pathlib import Path
 
 sys.path.append(os.path.abspath("../"))
 
 from typing import List
 from unittest import TestCase
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from insightconnect_plugin_runtime.exceptions import PluginException
 from komand_awk.actions.process_string import ProcessString
 from komand_awk.actions.process_string.schema import Input, Output
+from komand_awk.util import utils
 from parameterized import parameterized
+
+SANDBOX_OUTPUT_FILE = Path("/tmp/awk_sandbox_test.txt")
 
 
 class TestProcessString(TestCase):
@@ -18,6 +22,8 @@ class TestProcessString(TestCase):
         self.action = ProcessString()
         self.action.connection = Mock()
         self.action.logger = Mock()
+        SANDBOX_OUTPUT_FILE.unlink(missing_ok=True)
+        self.addCleanup(SANDBOX_OUTPUT_FILE.unlink, missing_ok=True)
 
     @parameterized.expand(
         [
@@ -89,11 +95,35 @@ class TestProcessString(TestCase):
 
     @parameterized.expand(
         [
+            # Pipe to a command held in a variable
+            ("pipe_to_command", 'BEGIN { c="printf marker"; print 0 | c; close(c) }'),
+            # Two way pipe to a command
+            ("coprocess", 'BEGIN { c="printf marker"; print 0 |& c; c |& getline line; print line }'),
+            # Read from a command with getline
+            ("getline_from_command", 'BEGIN { c="printf marker"; c | getline line; print line }'),
+            # Run a command with system
+            ("system_call", 'BEGIN { system("printf marker") }'),
+            # Write to a file
+            ("redirect_to_file", f'BEGIN {{ print "marker" > "{SANDBOX_OUTPUT_FILE}" }}'),
+            # Expression that starts with a dash is program text, not a gawk option
+            ("leading_dash", f"-p{SANDBOX_OUTPUT_FILE}"),
+        ]
+    )
+    @patch("komand_awk.util.utils.validate_expression")
+    def test_process_lines_sandbox(self, name: str, expression: str, _mock_validate: Mock) -> None:
+        # Validator is patched out so that this test covers the gawk sandbox mode only
+        with self.assertRaises(PluginException, msg=f"Expected PluginException for test '{name}'"):
+            utils.process_lines(Mock(), "test data", expression)
+
+        # A blocked redirect must not leave a file behind
+        self.assertFalse(SANDBOX_OUTPUT_FILE.exists())
+
+    @parameterized.expand(
+        [
             ("invalid_syntax", "test data", "{print $1"),
             ("unclosed_string", "test data", '{print "hello}'),
             ("invalid_regex", "test data", "/[invalid/"),
             ("undefined_function", "test data", "{nonexistent_function()}"),
-            ("invalid_field_separator", "test data", "-F"),
         ]
     )
     def test_process_string_invalid_expressions(self, name: str, data: str, expression: str) -> None:
