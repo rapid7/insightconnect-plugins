@@ -41,6 +41,7 @@ class RequestHelper(object):
         auth_type: AuthenticationType,
         base_url: str,
         logger: Logger,
+        ssl_verify: bool,
     ):
         """
         Creates a new instance of RequestHelper
@@ -51,6 +52,7 @@ class RequestHelper(object):
         :param auth_type: Authentication type to use for requests
         :param base_url: Base URL for API
         :param logger: Logger object available to Komand actions/triggers, usually self.logger
+        :param ssl_verify: Whether to verify the SSL certificate of the ServiceNow instance
         :return: RequestHelper object
         """
         self.username = username
@@ -60,6 +62,7 @@ class RequestHelper(object):
         self.auth_type = auth_type
         self.base_url = base_url
         self.logger = logger
+        self.ssl_verify = ssl_verify
 
     @staticmethod
     def _read_resource(response: requests.Response, content_type: str) -> Any:
@@ -99,7 +102,13 @@ class RequestHelper(object):
                 auth_mechanism = BearerAuth(access_token=oauth_token)
 
             response = request_method(
-                url=endpoint, headers=headers, params=params, json=payload, data=data, auth=auth_mechanism, verify=False
+                url=endpoint,
+                headers=headers,
+                params=params,
+                json=payload,
+                data=data,
+                auth=auth_mechanism,
+                verify=self.ssl_verify,
             )
         except requests.RequestException as error:
             self.logger.error(error)
@@ -178,6 +187,7 @@ class RequestHelper(object):
             url=f"{self.base_url}oauth_token.do",
             data=payload,
             timeout=30,
+            verify=self.ssl_verify,
         )
 
         if response.status_code != 200:
