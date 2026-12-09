@@ -1,0 +1,11 @@
+{
+  "id": 27211951,
+  "content_type": "text/plain",
+  "size": 5,
+  "filename": "Hello.txt",
+  "url": "https://example.com",
+  "shared_attachment": false,
+  "attachable_id": 31851783,
+  "attachable_type": "Incident",
+  "attachment_type": "attachment"
+}
