@@ -66,7 +66,7 @@ class Connection(insightconnect_plugin_runtime.Connection):
             raise PluginException(
                 cause=f"Unable to reach the Microsoft authentication service for tenant '{tenant}'.",
                 assistance="Check network connectivity and try again.",
-                data=type(error).__name__,
+                data=error,
             )
         self.logger.info(f"Authentication request for tenant '{tenant}' returned status {response.status_code}")
         if response.status_code != 200:
@@ -83,6 +83,8 @@ class Connection(insightconnect_plugin_runtime.Connection):
             raise PluginException(
                 cause=f"Microsoft returned an unexpected authentication response for tenant '{tenant}'.",
                 assistance="Please try again. If the problem persists, contact support.",
+                # The body of a token endpoint is left out on purpose
+                data=f"Status {response.status_code}, content type {response.headers.get('Content-Type')}",
             )
 
     @staticmethod
@@ -137,6 +139,6 @@ class Connection(insightconnect_plugin_runtime.Connection):
                 assistance="The application may not be authorized to connect "
                 "to the Microsoft Graph API. Please contact your "
                 "Azure administrator.",
-                data=error.cause,
+                data=error.data,
             )
         return {"success": True}
