@@ -1,7 +1,7 @@
 {
-	"spec": "98fe4afed2f929e96cbcbe92fef1e789",
-	"manifest": "a6612351ebc6f53c975304304dc57dde",
-	"setup": "5ed8432cf42427d3133182cb6cbe3d72",
+	"spec": "78e3770482d2496b178c677f58de5242",
+	"manifest": "f0068b6680bd32d41de0ef642d319a02",
+	"setup": "f315934de402f4dc95ce7d662f919a05",
 	"schemas": [
 		{
 			"identifier": "asnLookup/schema.py",
