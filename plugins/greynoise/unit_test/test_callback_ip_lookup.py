@@ -22,11 +22,11 @@ class TestCallbackIpLookup(TestCase):
         action.connection = MockConnection()
         action.logger = log
 
-        results = action.run({"ip_address": "198.51.100.42", "source_workspace": "GreyNoise"})
+        results = action.run({"ip_address": "1.2.3.4", "source_workspace": "GreyNoise"})
 
         self.assertEqual(callback_response(), results)
         self.assertNotIn("message", results)
-        self.assertEqual(mock_get.call_args.args[0], "198.51.100.42")
+        self.assertEqual(mock_get.call_args.args[0], "1.2.3.4")
         self.assertEqual(mock_get.call_args.kwargs["source_workspace"], "GreyNoise")
 
     @mock.patch(
@@ -38,7 +38,7 @@ class TestCallbackIpLookup(TestCase):
         action.connection = MockConnection()
         action.logger = logging.getLogger("Test")
 
-        results = action.run({"ip_address": "198.51.100.42"})
+        results = action.run({"ip_address": "1.2.3.4"})
 
         self.assertEqual({"ip": "198.51.100.42"}, results)
 
@@ -54,7 +54,7 @@ class TestCallbackIpLookup(TestCase):
     )
     def test_callback_ip_lookup_rate_limit(self, _mock_get):
         with self.assertRaises(PluginException) as context:
-            self._action().run({"ip_address": "198.51.100.42"})
+            self._action().run({"ip_address": "1.2.3.4"})
 
         self.assertEqual("GreyNoise API rate limit exceeded.", context.exception.cause)
         self.assertEqual("Wait and try again.", context.exception.assistance)
@@ -66,18 +66,29 @@ class TestCallbackIpLookup(TestCase):
     )
     def test_callback_ip_lookup_request_failure(self, _mock_get):
         with self.assertRaises(PluginException) as context:
-            self._action().run({"ip_address": "198.51.100.42"})
+            self._action().run({"ip_address": "1.2.3.4"})
 
         self.assertEqual("API responded with ERROR: 500 - server error.", context.exception.cause)
         self.assertEqual("Please check error and try again.", context.exception.assistance)
 
     @mock.patch("greynoise.GreyNoise.callback_ip", side_effect=ValueError("Invalid IP address"))
-    def test_callback_ip_lookup_invalid_ip(self, _mock_get):
+    def test_callback_ip_lookup_sdk_value_error(self, _mock_get):
         with self.assertRaises(PluginException) as context:
-            self._action().run({"ip_address": "not-an-ip"})
+            self._action().run({"ip_address": "1.2.3.4"})
 
         self.assertEqual(
-            "Input does not appear to be valid: not-an-ip. Error Message: Invalid IP address",
+            "Input does not appear to be valid: 1.2.3.4. Error Message: Invalid IP address",
             context.exception.cause,
         )
         self.assertEqual("Please provide a valid public IPv4 address.", context.exception.assistance)
+
+    @mock.patch("greynoise.GreyNoise.callback_ip", side_effect=callback_response)
+    def test_callback_ip_lookup_invalid_ip_is_rejected_before_the_call(self, mock_get):
+        for ip_address in ("not-an-ip", "2001:db8::1"):
+            with self.subTest(ip_address=ip_address):
+                with self.assertRaises(PluginException) as context:
+                    self._action().run({"ip_address": ip_address})
+
+                self.assertTrue(context.exception.cause.startswith(f"Input does not appear to be valid: {ip_address}."))
+                self.assertEqual("Please provide a valid public IPv4 address.", context.exception.assistance)
+        mock_get.assert_not_called()

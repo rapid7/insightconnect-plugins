@@ -10,6 +10,7 @@ from .schema import (
 # Custom imports below
 from insightconnect_plugin_runtime.exceptions import PluginException
 from greynoise.exceptions import RateLimitError, RequestFailure
+from greynoise.util import validate_ip
 
 
 class CallbackIpLookup(insightconnect_plugin_runtime.Action):
@@ -28,6 +29,7 @@ class CallbackIpLookup(insightconnect_plugin_runtime.Action):
         # END INPUT BINDING - DO NOT REMOVE
 
         try:
+            validate_ip(ip_address)
             resp = self.connection.gn_client.callback_ip(ip_address, source_workspace=source_workspace)
 
         except RateLimitError as error:
