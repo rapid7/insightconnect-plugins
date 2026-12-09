@@ -1,63 +1,49 @@
+import json
 import logging
+import os
 from unittest import TestCase, mock
 
 from icon_greynoise.actions.timeline_lookup import TimelineLookup
+from insightconnect_plugin_runtime.exceptions import PluginException
 
-from util import MockConnection, mocked_requests_get
+from util import MockConnection, read_file_to_string
+
+ALL_FIELDS_FAILED = (
+    "Failed to fetch timeline data for all fields. This may be due to API access restrictions or network issues."
+)
+
+
+def timeline_response(*_args, **_kwargs):
+    return json.loads(read_file_to_string(os.path.join(os.path.dirname(__file__), "payloads/timeline_ip.json")))
 
 
 class TestTimelineLookup(TestCase):
-    @mock.patch("greynoise.GreyNoise.timelinedaily", side_effect=mocked_requests_get)
+    @mock.patch("greynoise.GreyNoise.timelinedaily", side_effect=timeline_response)
     def test_timeline_lookup(self, mock_get):
         log = logging.getLogger("Test")
         test_timeline = TimelineLookup()
         test_timeline.connection = MockConnection()
         test_timeline.logger = log
 
-        working_params = {"ip_address": "timeline_lookup"}
+        working_params = {"ip_address": "100.29.192.92", "days": 1}
         results = test_timeline.run(working_params)
-        expected = {
-            "activity": [
-                {
-                    "asn": "AS12345",
-                    "category": "hosting",
-                    "city": "Berlin",
-                    "classification": "benign",
-                    "country": "Germany",
-                    "country_code": "DE",
-                    "destinations": [{"country": "South Africa", "country_code": "ZA"}],
-                    "hassh_fingerprints": [],
-                    "http_paths": ["/favicon.ico"],
-                    "http_user_agents": ["Mozilla/5.0"],
-                    "ja3_fingerprints": ["04b3f524166caafd433b6864250945be"],
-                    "organization": "Alpha Strike Labs GmbH",
-                    "protocols": [{"port": 80, "transport_protocol": "TCP"}],
-                    "rdns": "",
-                    "region": "Berlin",
-                    "spoofable": True,
-                    "tags": [
-                        {
-                            "category": "actor",
-                            "description": "description.",
-                            "intention": "benign",
-                            "name": "Acme, Inc.",
-                        }
-                    ],
-                    "timestamp": "2024-11-03T00:00:00Z",
-                    "tor": False,
-                    "vpn": False,
-                    "vpn_service": "",
-                }
-            ],
-            "ip": "1.2.3.4",
-            "metadata": {
-                "end_time": "2024-11-04T19:13:35.892189739Z",
-                "ip": "1.2.3.4",
-                "limit": 50,
-                "next_cursor": "",
-                "start_time": "2024-11-03T00:00:00Z",
-            },
-        }
+        expected = timeline_response()
+        expected["ip"] = expected["metadata"]["ip"]
 
         self.assertNotEqual({}, results, "returns non - empty results")
         self.assertEqual(expected, results)
+        self.assertEqual(mock_get.call_args.args[0], "100.29.192.92")
+        self.assertEqual(mock_get.call_args.kwargs["days"], 1)
+
+    @mock.patch("greynoise.GreyNoise.timelinedaily", side_effect=Exception(ALL_FIELDS_FAILED))
+    def test_timeline_lookup_every_field_failed(self, _mock_get):
+        test_timeline = TimelineLookup()
+        test_timeline.connection = MockConnection()
+        test_timeline.logger = logging.getLogger("Test")
+
+        with self.assertRaises(PluginException) as context:
+            test_timeline.run({"ip_address": "100.29.192.92", "days": 1})
+
+        self.assertEqual("GreyNoise timeline lookup failed for every field.", context.exception.cause)
+        self.assertEqual(ALL_FIELDS_FAILED, context.exception.data)
+        self.assertIsInstance(context.exception.__cause__, Exception)

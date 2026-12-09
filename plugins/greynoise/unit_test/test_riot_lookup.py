@@ -3,31 +3,43 @@ from unittest import TestCase, mock
 
 from icon_greynoise.actions.riot_lookup import RiotLookup
 
-from util import MockConnection, mocked_requests_get
+from test_ip_lookup import ip_response
+from util import MockConnection
 
 
 class TestRiotLookup(TestCase):
-    @mock.patch("greynoise.GreyNoise.riot", side_effect=mocked_requests_get)
-    def test_riot_lookup(self, mock_get):
-        log = logging.getLogger("Test")
-        test_riot = RiotLookup()
-        test_riot.connection = MockConnection()
-        test_riot.logger = log
+    @mock.patch("greynoise.GreyNoise.ip", side_effect=ip_response)
+    def test_riot_lookup_maps_ip_lookup_to_legacy_output(self, mock_get):
+        action = RiotLookup()
+        action.connection = MockConnection()
+        action.logger = logging.getLogger("Test")
 
-        working_params = {"ip_address": "riot_lookup"}
-        results = test_riot.run(working_params)
+        results = action.run({"ip_address": "1.2.3.4"})
+
         expected = {
             "ip": "1.2.3.4",
             "riot": True,
-            "category": "public_dns",
+            "description": "Acme Inc is an example service.",
             "name": "Acme Inc",
-            "description": "description",
-            "explanation": "explanation",
-            "last_updated": "2024-11-04T17:10:58Z",
-            "reference": "reference",
+            "category": "public_dns",
+            "explanation": "This IP provides a common business service.",
+            "last_updated": "2024-01-01",
+            "reference": "https://example.com",
             "trust_level": "1",
             "viz_url": "https://viz.greynoise.io/ip/1.2.3.4",
         }
 
-        self.assertNotEqual({}, results, "returns non - empty results")
         self.assertEqual(expected, results)
+        self.assertEqual("1.2.3.4", mock_get.call_args.args[0])
+        self.assertNotIn("internet_scanner_intelligence", results)
+        self.assertNotIn("business_service_intelligence", results)
+
+    @mock.patch("greynoise.GreyNoise.ip", return_value={"ip": "1.2.3.4"})
+    def test_riot_lookup_not_riot(self, _mock_get):
+        action = RiotLookup()
+        action.connection = MockConnection()
+        action.logger = logging.getLogger("Test")
+
+        results = action.run({"ip_address": "1.2.3.4"})
+
+        self.assertEqual({"ip": "1.2.3.4", "riot": False}, results)
