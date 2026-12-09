@@ -44,7 +44,9 @@ version_history:
 - 3.0.0 - Upgrade GreyNoise SDK v3.2.1 | Add `ip_lookup` and `callback_ip_lookup`
   | Keep `context_lookup` and `riot_lookup` as aliases that call `ip_lookup` and map
   the response to their original outputs | Update `quick_lookup`, `gnql_query`, `get_tag_details`,
-  and `monitor_ips_in_greynoise` for the v3 API | Update `timeline_lookup` to return `data` instead of `activity` | Remove `similar_lookup` | Updated
+  and `monitor_ips_in_greynoise` for the v3 API | `quick_lookup` no longer returns `noise`, `riot`, `code` and `code_message`,
+  it returns `internet_scanner_intelligence` and `business_service_intelligence` | `gnql_query` no longer returns
+  `complete`, `count`, `message` and `query`, it returns `request_metadata` | Update `timeline_lookup` to return `data` instead of `activity` | Remove `similar_lookup` | Updated
   SDK to the latest version (6.6.1)
 - '2.0.0 - Upgrade GreyNoise SDK v2.3.0 | Fix Action Outputs | New actions:`vulnerability_lookup`,
   `timeline_lookup`, `similar_lookup` | New trigger: `greynoise_alert`'
