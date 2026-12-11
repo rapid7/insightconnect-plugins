@@ -112,3 +112,83 @@ class TestResourceHelperRetry(TestCase):
 
         self.assertEqual(self.mock_send.call_count, 1)
         self.mock_sleep.assert_not_called()
+
+
+GATEWAY_401_BODY = '{"message": "Could not authenticate user/session"}'
+GATEWAY_401_CAUSE = 'The platform gateway answered "Could not authenticate user/session".'
+GATEWAY_401_ASSISTANCE = (
+    "This is usually temporary, so run the step again. If it keeps failing, check the API key of the connection."
+)
+
+
+class TestResourceHelperGatewayUnauthorized(TestCase):
+    def setUp(self) -> None:
+        self.helper = ResourceHelper({}, logging.getLogger("test"))
+        self.get_endpoint = "https://us.api.insight.rapid7.com/idr/at/alerts/rrn:example/actors"
+        self.post_endpoint = "https://us.api.insight.rapid7.com/idr/v2/investigations"
+
+        self.mock_sleep = patch("time.sleep", return_value=None).start()
+        self.mock_send = patch("requests.Session.send").start()
+        self.addCleanup(patch.stopall)
+
+    def test_get_retries_a_gateway_401_once_and_returns_the_result(self) -> None:
+        self.mock_send.side_effect = [_make_response(401, GATEWAY_401_BODY), _make_response(200, '{"actors": []}')]
+
+        result = self.helper.make_request(self.get_endpoint, method="GET")
+
+        self.assertEqual(result, {"actors": []})
+        self.assertEqual(self.mock_send.call_count, 2)
+        self.mock_sleep.assert_called_once()
+        for call in self.mock_send.call_args_list:
+            self.assertEqual(call.kwargs["timeout"], REQUEST_TIMEOUT_SECONDS)
+
+    def test_get_fails_naming_the_gateway_after_a_second_gateway_401(self) -> None:
+        self.mock_send.return_value = _make_response(401, GATEWAY_401_BODY)
+
+        with self.assertRaises(PluginException) as context:
+            self.helper.make_request(self.get_endpoint, method="GET")
+
+        self.assertEqual(self.mock_send.call_count, 2)
+        self.assertEqual(context.exception.cause, GATEWAY_401_CAUSE)
+        self.assertEqual(context.exception.assistance, GATEWAY_401_ASSISTANCE)
+        self.assertEqual(context.exception.data, GATEWAY_401_BODY)
+
+    def test_other_401_and_403_answers_read_as_before_and_are_not_retried(self) -> None:
+        api_key_error = PluginException(preset=PluginException.Preset.API_KEY)
+        answers = (
+            (401, '{"message": "Unauthorized"}'),
+            (401, '{"message": "Could not check user/session"}'),
+            (403, '{"message": "Forbidden"}'),
+            (403, GATEWAY_401_BODY),
+        )
+        for status_code, body in answers:
+            with self.subTest(status_code=status_code, body=body):
+                self.mock_send.reset_mock()
+                self.mock_sleep.reset_mock()
+                self.mock_send.return_value = _make_response(status_code, body)
+
+                with self.assertRaises(PluginException) as context:
+                    self.helper.make_request(self.get_endpoint, method="GET")
+
+                self.assertEqual(self.mock_send.call_count, 1)
+                self.mock_sleep.assert_not_called()
+                self.assertEqual(context.exception.cause, api_key_error.cause)
+                self.assertEqual(context.exception.assistance, api_key_error.assistance)
+                self.assertEqual(context.exception.data, body)
+
+    def test_post_is_not_retried_on_a_gateway_401(self) -> None:
+        self.mock_send.return_value = _make_response(401, GATEWAY_401_BODY)
+
+        with self.assertRaises(PluginException):
+            self.helper.make_request(self.post_endpoint, method="POST")
+
+        self.assertEqual(self.mock_send.call_count, 1)
+        self.mock_sleep.assert_not_called()
+
+    def test_resource_request_get_retries_a_gateway_401_once(self) -> None:
+        self.mock_send.side_effect = [_make_response(401, GATEWAY_401_BODY), _make_response(200, '{"data": "ok"}')]
+
+        result = self.helper.resource_request(self.get_endpoint, method="get")
+
+        self.assertEqual(result["status"], 200)
+        self.assertEqual(self.mock_send.call_count, 2)
