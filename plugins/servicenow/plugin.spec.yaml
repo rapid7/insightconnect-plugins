@@ -9,7 +9,7 @@ description: "[ServiceNow](https://www.servicenow.com/) is a tool for managing i
   \ can be monitored and processed for use in a Rapid7 InsightConnect workflow.\n\n\
   Note: This plugin affects only the underlying tables in a ServiceNow instance, not\
   \ its UI. Hence, this plugin will work seamlessly with Virtual Task Boards"
-version: 8.1.7
+version: 8.2.0
 connection_version: 8
 supported_versions: [2023-10-28 Tokyo]
 vendor: rapid7
@@ -78,7 +78,10 @@ troubleshooting:
   line, such as a quoted earlier entry, can be returned as an entry of its own. If the
   connected account can read neither the journal table nor the incident, the action returns
   no entries and reports the reason in the log."
+- "When the connection fails with a certificate error, the ServiceNow instance may use a certificate
+  that it signed itself, or a proxy may replace the certificate. In that case set `SSL Verify` to false in the connection."
 version_history:
+- 8.2.0 - Added the `SSL Verify` connection input (defaults to true) | Updated SDK to the latest version (6.6.1)
 - 8.1.7 - Updated SDK to the latest version (6.6.1)
 - '8.1.6 - `Get Incident Comments and Work Notes`: Read comments and work notes from
   the incident record when the `sys_journal_field` table is not readable by the connected
@@ -478,6 +481,13 @@ connection:
     required: false
     default: 30
     example: 30
+  ssl_verify:
+    title: SSL Verify
+    description: Whether to verify the SSL certificate of the ServiceNow instance
+    type: boolean
+    required: false
+    default: true
+    example: true
 actions:
   create_change_request:
     title: Create Change Request

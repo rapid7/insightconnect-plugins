@@ -51,6 +51,7 @@ class Connection(insightconnect_plugin_runtime.Connection):
             auth_type=authentication_type,
             base_url=self.base_url,
             logger=self.logger,
+            ssl_verify=params.get(Input.SSL_VERIFY, True),
         )
 
         self.oauth_url = f"{self.base_url}oauth_token.do"
