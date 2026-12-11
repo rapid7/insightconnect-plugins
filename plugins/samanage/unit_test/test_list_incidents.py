@@ -7,7 +7,7 @@ sys.path.append(os.path.abspath("../"))
 from unittest import TestCase
 from komand_samanage.connection.connection import Connection
 from komand_samanage.actions.list_incidents import ListIncidents
-from unit_test.util import Util, mock_request_200
+from util import Util, mock_request_200
 from unittest.mock import patch
 from komand_samanage.connection.schema import Input
 from parameterized import parameterized
