@@ -33,6 +33,8 @@ Permissions must be granted as Application permissions with admin consent in eve
 	* User.ReadWrite.All 
 	* Device.ReadWrite.All 
 	* IdentityRiskEvent.Read.All 
+	* User.RevokeSessions.All 
+	* Mail.Send 
 
 All permissions can be set in the Azure Portal under `App registrations` -> `<YOUR_APP>` -> `API permissions` -> `Add a permission` -> `Microsoft Graph` -> `Application permissions`. Admin consent must be granted after adding permissions.
 

@@ -1,13 +1,19 @@
 import insightconnect_plugin_runtime
 
 # Custom imports below
+import time
 from typing import Any
 from urllib.parse import quote
 
 import requests
 from insightconnect_plugin_runtime.exceptions import ConnectionTestException, PluginException
 
-from icon_azure_ad_admin.util.constants import DEFAULT_REQUESTS_TIMEOUT, GRAPH_BASE_URL
+from icon_azure_ad_admin.util.constants import (
+    DEFAULT_REQUESTS_TIMEOUT,
+    DEFAULT_TOKEN_LIFETIME,
+    GRAPH_BASE_URL,
+    TOKEN_EXPIRY_SAFETY_MARGIN,
+)
 
 from .schema import ConnectionSchema, Input
 
@@ -21,6 +27,8 @@ class Connection(insightconnect_plugin_runtime.Connection):
         self.app_secret = ""  # nosec
         self.app_id = ""
         self.allowed_tenants: frozenset[str] = frozenset()
+        # Token and expiry (monotonic clock) for each tenant, so a step reuses its login whichever tenant it targets
+        self._tokens: dict[str, tuple[str, float]] = {}
 
     def connect(self, params: dict[str, Any]) -> None:
         self.logger.info("Connect: Connecting...")
@@ -30,6 +38,7 @@ class Connection(insightconnect_plugin_runtime.Connection):
         self.allowed_tenants = frozenset(
             tenant.strip().lower() for tenant in params.get(Input.ALLOWED_TENANTS, []) if tenant.strip()
         )
+        self._tokens = {}
 
     def resolve_tenant(self, tenant_override: str = "") -> str:
         """
@@ -50,8 +59,15 @@ class Connection(insightconnect_plugin_runtime.Connection):
         return tenant
 
     def get_auth_token(self, tenant_override: str = "") -> str:
-        """Request an access token for the resolved tenant."""
+        """Return an access token for the resolved tenant, requesting a new one once it is within the safety margin of expiring."""
         tenant = self.resolve_tenant(tenant_override)
+        if (cached := self._tokens.get(tenant)) and time.monotonic() < cached[1]:
+            return cached[0]
+        token, lifetime = self._request_token(tenant)
+        self._tokens[tenant] = (token, time.monotonic() + max(lifetime - TOKEN_EXPIRY_SAFETY_MARGIN, 0))
+        return token
+
+    def _request_token(self, tenant: str) -> tuple[str, int]:
         self.logger.info(f"Requesting access token for tenant: {tenant}")
         data = {
             "grant_type": "client_credentials",
@@ -67,7 +83,7 @@ class Connection(insightconnect_plugin_runtime.Connection):
                 cause=f"Unable to reach the Microsoft authentication service for tenant '{tenant}'.",
                 assistance="Check network connectivity and try again.",
                 data=error,
-            )
+            ) from error
         self.logger.info(f"Authentication request for tenant '{tenant}' returned status {response.status_code}")
         if response.status_code != 200:
             raise PluginException(
@@ -78,14 +94,17 @@ class Connection(insightconnect_plugin_runtime.Connection):
                 data=response.text,
             )
         try:
-            return response.json()["access_token"]
-        except (ValueError, KeyError, TypeError):
+            body = response.json()
+            token = body["access_token"]
+            lifetime = int(body.get("expires_in", DEFAULT_TOKEN_LIFETIME))
+        except (ValueError, KeyError, TypeError) as error:
             raise PluginException(
                 cause=f"Microsoft returned an unexpected authentication response for tenant '{tenant}'.",
                 assistance="Please try again. If the problem persists, contact support.",
                 # The body of a token endpoint is left out on purpose
                 data=f"Status {response.status_code}, content type {response.headers.get('Content-Type')}",
-            )
+            ) from error
+        return token, lifetime
 
     @staticmethod
     def get_headers(auth_token):
@@ -115,7 +134,7 @@ class Connection(insightconnect_plugin_runtime.Connection):
         """
         Send a Microsoft Graph request authenticated for the resolved tenant.
 
-        The tenant is resolved and a token for it is requested on every call. The response is returned for the
+        The tenant is resolved and its token is reused until it expires. The response is returned for the
         caller to interpret.
 
         :param method: HTTP method

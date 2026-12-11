@@ -60,7 +60,7 @@ class CreateUser(insightconnect_plugin_runtime.Action):
 
         return {"success": True}
 
-    def _create_user(self, params: dict, passwd: str, tenant_override: str = "") -> None:
+    def _create_user(self, params: dict, passwd: str, tenant_override: str = "") -> bool:
         account_enabled = params.get(Input.ACCOUNT_ENABLED, True)
         display_name = params.get(Input.DISPLAY_NAME)
         mail_nickname = params.get(Input.MAIL_NICKNAME, display_name)

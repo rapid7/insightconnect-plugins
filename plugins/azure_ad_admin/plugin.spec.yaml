@@ -38,6 +38,8 @@ requirements:
       \n\t* User.ReadWrite.All
       \n\t* Device.ReadWrite.All
       \n\t* IdentityRiskEvent.Read.All
+      \n\t* User.RevokeSessions.All
+      \n\t* Mail.Send
       \n\nAll permissions can be set in the Azure Portal under `App registrations` -> `<YOUR_APP>` -> `API permissions` -> `Add a permission` -> `Microsoft Graph` -> `Application permissions`. Admin consent must be granted after adding permissions.\n"
   - "The application will need a directory role assigned to perform write operations on users and devices. Choose the least-privileged role for your use case:
   \n\t* **User Administrator** - manage non-admin users (disable, enable, create, delete, password reset)

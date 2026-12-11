@@ -1,5 +1,7 @@
 GRAPH_BASE_URL = "https://graph.microsoft.com/v1.0"
 DEFAULT_REQUESTS_TIMEOUT = 60
+DEFAULT_TOKEN_LIFETIME = 3599  # Seconds, used when the token reply has no expires_in
+TOKEN_EXPIRY_SAFETY_MARGIN = 300  # Seconds, a token is requested again this long before it expires
 
 
 class Endpoint:

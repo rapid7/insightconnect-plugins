@@ -1,3 +1,4 @@
+import copy
 import logging
 import os
 import sys
@@ -16,6 +17,7 @@ from icon_azure_ad_admin.actions.get_user_memberships import GetUserMemberships
 from icon_azure_ad_admin.actions.remove_user_from_group import RemoveUserFromGroup
 from icon_azure_ad_admin.connection.connection import Connection
 from icon_azure_ad_admin.connection.schema import Input as ConnectionInput
+from icon_azure_ad_admin.util.constants import DEFAULT_REQUESTS_TIMEOUT
 
 from util import Util
 
@@ -79,23 +81,115 @@ class TestTenantOverride(TestCase):
     )
     @patch("requests.post", return_value=token_reply("other_token"))
     @patch("requests.request", side_effect=graph_reply)
-    def test_override_authenticates_every_call_against_override_tenant(
+    def test_override_logs_in_once_for_all_calls_against_override_tenant(
         self, _name: str, override: str, expected_tenant: str, mock_request: MagicMock, mock_post: MagicMock
     ) -> None:
         action = RemoveUserFromGroup()
         action.connection = self.connection
         action.logger = self.action.logger
 
-        # This action makes three Graph calls, and each one must use a token for the override tenant
+        # This action makes three Graph calls, and all of them must reuse one token for the override tenant
         result = action.run({"group_name": "group", "user_id": "jane@example.com", "tenant_override": override})
         validate(result, action.output.schema)
 
         self.assertEqual(mock_request.call_count, 3)
-        self.assertEqual(mock_post.call_count, 3)
-        for call in mock_post.call_args_list:
-            self.assertEqual(call.args[0], f"https://login.microsoftonline.com/{expected_tenant}/oauth2/token")
+        mock_post.assert_called_once()
+        self.assertEqual(
+            mock_post.call_args.args[0], f"https://login.microsoftonline.com/{expected_tenant}/oauth2/token"
+        )
         for call in mock_request.call_args_list:
             self.assertEqual(call.kwargs["headers"]["Authorization"], "Bearer other_token")
+
+    @patch("time.monotonic", return_value=0)
+    @patch("requests.post", side_effect=[token_reply("first_token"), token_reply("second_token")])
+    @patch("requests.request", return_value=response(204))
+    def test_expired_token_is_requested_again(
+        self, mock_request: MagicMock, mock_post: MagicMock, mock_monotonic: MagicMock
+    ) -> None:
+        # Before the safety margin the token is reused, and from five minutes before it expires we log in again
+        self.action.run(self.params)
+        mock_monotonic.return_value = 3299
+        self.action.run(self.params)
+        mock_monotonic.return_value = 3300
+        self.action.run(self.params)
+
+        # Only the call inside the safety margin logs in again
+        self.assertEqual(mock_post.call_count, 2)
+        tokens = [call.kwargs["headers"]["Authorization"] for call in mock_request.call_args_list]
+        self.assertEqual(tokens, ["Bearer first_token", "Bearer first_token", "Bearer second_token"])
+
+    @patch("time.monotonic", return_value=0)
+    @patch("requests.post", side_effect=[response(200, {"access_token": "first_token"}), token_reply("second_token")])
+    @patch("requests.request", return_value=response(204))
+    def test_token_without_expires_in_uses_default_lifetime(
+        self, mock_request: MagicMock, mock_post: MagicMock, mock_monotonic: MagicMock
+    ) -> None:
+        # A reply with no expires_in falls back to the default lifetime of 3599 seconds, minus the safety margin
+        self.action.run(self.params)
+        mock_monotonic.return_value = 3298
+        self.action.run(self.params)
+        mock_monotonic.return_value = 3299
+        self.action.run(self.params)
+
+        self.assertEqual(mock_post.call_count, 2)
+        tokens = [call.kwargs["headers"]["Authorization"] for call in mock_request.call_args_list]
+        self.assertEqual(tokens, ["Bearer first_token", "Bearer first_token", "Bearer second_token"])
+
+    @patch("requests.post", side_effect=[token_reply("default_token"), token_reply("other_token")])
+    @patch("requests.request", return_value=response(204))
+    def test_token_is_not_reused_for_another_tenant(self, mock_request: MagicMock, mock_post: MagicMock) -> None:
+        self.action.run(self.params)
+        self.action.run({**self.params, "tenant_override": OTHER_TENANT})
+
+        # Each tenant gets its own login and its own token
+        self.assertEqual(mock_post.call_count, 2)
+        tokens = [call.kwargs["headers"]["Authorization"] for call in mock_request.call_args_list]
+        self.assertEqual(tokens, ["Bearer default_token", "Bearer other_token"])
+
+    @patch("requests.post", side_effect=[token_reply("first_app_token"), token_reply("second_app_token")])
+    def test_connections_made_from_one_prototype_do_not_share_tokens(self, mock_post: MagicMock) -> None:
+        # The runtime builds every connection with a shallow copy of one prototype, so connect() must give
+        # each copy its own cache or two app registrations on the same tenant would share a token
+        prototype = Connection()
+        prototype.logger = logging.getLogger("connection logger")
+        tokens = []
+        for application_id in ("first_app", "second_app"):
+            connection = copy.copy(prototype)
+            connection.connect(
+                {
+                    ConnectionInput.TENANT_ID: DEFAULT_TENANT,
+                    ConnectionInput.APPLICATION_ID: application_id,
+                    ConnectionInput.APPLICATION_SECRET: {"secretKey": "secret"},
+                }
+            )
+            tokens.append(connection.get_auth_token())
+
+        self.assertEqual(mock_post.call_count, 2)
+        self.assertEqual(tokens, ["first_app_token", "second_app_token"])
+
+    @patch("requests.post", return_value=token_reply())
+    @patch("requests.request", return_value=response(204))
+    def test_requests_have_a_timeout(self, mock_request: MagicMock, mock_post: MagicMock) -> None:
+        self.action.run(self.params)
+
+        # A stuck Microsoft endpoint must not hang the step, for the login and for the Graph call
+        self.assertEqual(mock_post.call_args.kwargs["timeout"], DEFAULT_REQUESTS_TIMEOUT)
+        self.assertEqual(mock_request.call_args.kwargs["timeout"], DEFAULT_REQUESTS_TIMEOUT)
+
+    @patch("requests.post", return_value=token_reply())
+    @patch("requests.request", return_value=response(204))
+    def test_tenant_with_a_path_stays_in_one_token_url_segment(
+        self, mock_request: MagicMock, mock_post: MagicMock
+    ) -> None:
+        # A tenant that looks like a path is listed, so it is only the encoding that keeps the URL on one host path
+        connection = Util.build_connection(DEFAULT_TENANT, ["other-host.example.com/oauth2"])
+        self.action.connection = connection
+        self.action.run({**self.params, "tenant_override": "other-host.example.com/oauth2"})
+
+        self.assertEqual(
+            mock_post.call_args.args[0],
+            "https://login.microsoftonline.com/other-host.example.com%2Foauth2/oauth2/token",
+        )
 
     @parameterized.expand(
         [
