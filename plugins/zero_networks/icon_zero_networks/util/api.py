@@ -1,11 +1,11 @@
 import logging
 from typing import Any, Dict, Optional
+from urllib.parse import quote
 
 from insightconnect_plugin_runtime.exceptions import (
     APIException,
     HTTPStatusCodes,
     PluginException,
-    ResponseExceptionData,
 )
 from insightconnect_plugin_runtime.helper import make_request
 from requests import Request, Response
@@ -20,6 +20,9 @@ class ZeroNetworksAPI:
     """
 
     DEFAULT_TIMEOUT = 60
+    # Every error status is let through make_request so that _raise_for_status always has the response
+    # at hand: the runtime only keeps it as exception data for the statuses it has a preset for.
+    ERROR_STATUS_CODES = list(range(400, 600))
 
     def __init__(self, url: str, api_key: str, logger: logging.Logger) -> None:
         self.url = url.rstrip("/")
@@ -34,22 +37,19 @@ class ZeroNetworksAPI:
         """
         Look up an asset ID by fully qualified domain name.
 
-        Zero Networks answers with ``200`` and an object that has no ``assetId`` when nothing
-        matches, and with ``404`` in some deployments - both mean "not found", so both return None.
+        Zero Networks answers with ``200`` and an object that has no ``assetId`` when nothing matches,
+        so that is the only answer treated as "not found". Any error status, ``404`` included, is raised:
+        a ``404`` here more likely means a wrong URL in the connection than a missing asset.
         """
-        try:
-            response = self._call("GET", "/assets/searchId", params={"fqdn": fqdn})
-        except APIException as error:
-            if error.status_code == HTTPStatusCodes.NOT_FOUND:
-                self.logger.info(f"No asset found for FQDN {fqdn}")
-                return None
-            raise
-
+        response = self._call("GET", "/assets/searchId", params={"fqdn": fqdn})
         return response.get("assetId") or None
 
     def set_asset_quarantine(self, asset_id: str, quarantine: bool) -> None:
         """Enable or disable quarantine for an asset. The API replies with an empty object."""
-        self._call("PUT", f"/assets/{asset_id}/actions/quarantine", json_data={"quarantine": quarantine})
+        # Quote the ID so that a "/" or "?" in it cannot change which URL the request goes to.
+        self._call(
+            "PUT", f"/assets/{quote(asset_id, safe=':')}/actions/quarantine", json_data={"quarantine": quarantine}
+        )
 
     def _call(
         self, method: str, endpoint: str, params: Dict[str, Any] = None, json_data: Dict[str, Any] = None
@@ -63,37 +63,39 @@ class ZeroNetworksAPI:
             json=json_data,
         )
 
-        try:
-            response = make_request(
-                _request=request,
-                timeout=self.DEFAULT_TIMEOUT,
-                exception_custom_configs={
-                    HTTPStatusCodes.UNAUTHORIZED: PluginException(
-                        cause="The Zero Networks API rejected the provided API key.",
-                        assistance="Verify the API key in the connection configuration and try again.",
-                    ),
-                    HTTPStatusCodes.FORBIDDEN: PluginException(
-                        cause="The provided API key is not permitted to perform this operation.",
-                        assistance="Verify that the API key has the required permissions in the Zero Networks portal.",
-                    ),
-                    HTTPStatusCodes.NOT_FOUND: PluginException(
-                        cause=f"The Zero Networks API returned no resource at {url}.",
-                        assistance="Verify the URL connection setting and the supplied identifiers, then try again.",
-                    ),
-                },
-                exception_data_location=ResponseExceptionData.RESPONSE,
-            )
-        except PluginException as error:
-            if isinstance(error.data, Response):
-                raise APIException(
-                    cause=error.cause,
-                    assistance=error.assistance,
-                    data=error.data.text,
-                    status_code=error.data.status_code,
-                ) from error
-            raise
+        response = make_request(
+            _request=request,
+            timeout=self.DEFAULT_TIMEOUT,
+            allowed_status_codes=self.ERROR_STATUS_CODES,
+        )
+        self._raise_for_status(response, url)
 
         return self._to_json(response)
+
+    @staticmethod
+    def _raise_for_status(response: Response, url: str) -> None:
+        """Raise an APIException that carries the status code and body of any error response."""
+        status_code = response.status_code
+        if status_code < 400:
+            return
+
+        if status_code == HTTPStatusCodes.UNAUTHORIZED:
+            cause = "The Zero Networks API rejected the provided API key."
+            assistance = "Verify the API key in the connection configuration and try again."
+        elif status_code == HTTPStatusCodes.FORBIDDEN:
+            cause = "The provided API key is not permitted to perform this operation."
+            assistance = "Verify that the API key has the required permissions in the Zero Networks portal."
+        elif status_code == HTTPStatusCodes.NOT_FOUND:
+            cause = f"The Zero Networks API returned no resource at {url}."
+            assistance = "Verify the URL connection setting and the supplied identifiers, then try again."
+        elif status_code >= 500:
+            cause = f"The Zero Networks API returned a server error (HTTP {status_code})."
+            assistance = "Try again later. If the issue persists, check the status of the Zero Networks service."
+        else:
+            cause = f"The Zero Networks API rejected the request (HTTP {status_code})."
+            assistance = "Check the response details and the supplied inputs, then try again."
+
+        raise APIException(cause=cause, assistance=assistance, data=response.text, status_code=status_code)
 
     @staticmethod
     def _to_json(response: Response) -> Dict[str, Any]:
@@ -109,4 +111,11 @@ class ZeroNetworksAPI:
                 data=response.text,
             ) from error
 
-        return body if isinstance(body, dict) else {}
+        if not isinstance(body, dict):
+            raise PluginException(
+                cause="The Zero Networks API returned an unexpected response.",
+                assistance="Expected a JSON object. Verify the URL connection setting and try again.",
+                data=response.text,
+            )
+
+        return body

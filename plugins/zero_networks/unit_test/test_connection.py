@@ -35,7 +35,9 @@ class TestConnection(TestCase):
 
         self.assertEqual(f"{BASE_URL}/assets?_limit=1", sent[0].url)
 
-    @parameterized.expand([("unauthorized", 401), ("forbidden", 403), ("server_error", 500)])
+    @parameterized.expand(
+        [("unauthorized", 401), ("forbidden", 403), ("not_found", 404), ("server_error", 500), ("bad_gateway", 502)]
+    )
     def test_connection_test_raises_connection_test_exception(self, _test_name, status_code):
         send, _sent = Util.mock_send(status_code, {"error": "Unauthorized", "message": "invalid api key"})
         with patch.object(requests.Session, "send", send):

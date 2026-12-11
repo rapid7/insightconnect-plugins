@@ -9,7 +9,7 @@ connection_version: 1
 cloud_ready: true
 sdk:
   type: slim
-  version: 6.6.0
+  version: 6.6.1
   user: nobody
 supported_versions: ["Zero Networks API v1 (1.26.8)"]
 vendor: zero_networks

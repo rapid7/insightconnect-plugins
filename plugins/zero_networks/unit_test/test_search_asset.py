@@ -43,7 +43,6 @@ class TestSearchAsset(TestCase):
             ("empty_object", 200, {}),
             ("null_asset_id", 200, {"assetId": None}),
             ("empty_asset_id", 200, {"assetId": ""}),
-            ("not_found", 404, {"error": "NotFound", "message": "asset not found"}),
         ]
     )
     def test_search_asset_reports_not_found(self, _test_name, status_code, body):
@@ -60,7 +59,17 @@ class TestSearchAsset(TestCase):
 
         self.assertEqual("No fully qualified domain name was provided.", context.exception.cause)
 
-    @parameterized.expand([("unauthorized", 401), ("forbidden", 403), ("server_error", 500)])
+    @parameterized.expand(
+        [
+            ("unauthorized", 401),
+            ("forbidden", 403),
+            ("not_found", 404),
+            ("unprocessable_entity", 422),
+            ("server_error", 500),
+            ("bad_gateway", 502),
+            ("gateway_timeout", 504),
+        ]
+    )
     def test_search_asset_raises_on_api_errors(self, _test_name, status_code):
         send, _sent = Util.mock_send(status_code, {"error": "Error", "message": "failed"})
         with patch.object(requests.Session, "send", send):
@@ -68,3 +77,14 @@ class TestSearchAsset(TestCase):
                 self.action.run({Input.FQDN: "server.domain.local"})
 
         self.assertEqual(status_code, context.exception.status_code)
+        self.assertIn('"message": "failed"', context.exception.data)
+        self.assertNotEqual("Something unexpected occurred.", context.exception.cause)
+
+    @parameterized.expand([("list", ["a:a:JF2xro6g"]), ("string", "a:a:JF2xro6g"), ("number", 1)])
+    def test_search_asset_raises_on_a_body_that_is_not_an_object(self, _test_name, body):
+        send, _sent = Util.mock_send(200, body)
+        with patch.object(requests.Session, "send", send):
+            with self.assertRaises(PluginException) as context:
+                self.action.run({Input.FQDN: "server.domain.local"})
+
+        self.assertEqual("The Zero Networks API returned an unexpected response.", context.exception.cause)
