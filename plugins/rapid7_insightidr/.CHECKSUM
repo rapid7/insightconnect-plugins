@@ -1,7 +1,7 @@
 {
-	"spec": "b9cfdbf7b587125ccc9b1f1c9c61fbe9",
-	"manifest": "34d8f3af8a6c1704c163e4e6347d793f",
-	"setup": "045305850669ba2c9dde39dd9eaddc1e",
+	"spec": "44fcf796587c9b25a395ea584e3e79b8",
+	"manifest": "75bb8c8e2023f6c4249e2e501821be4b",
+	"setup": "4b50018e806f7c99cbeed06df2b485e1",
 	"schemas": [
 		{
 			"identifier": "add_indicators_to_a_threat/schema.py",

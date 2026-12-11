@@ -24,6 +24,9 @@ REQUEST_TIMEOUT_SECONDS = 60
 # Transient/gateway 5xx worth retrying. Permanent 5xx (e.g. 501, 505) are excluded since
 # retrying cannot help.
 RETRYABLE_STATUS_CODES = {500, 502, 503, 504}
+# The platform gateway sometimes answers 401 with this message for a valid key, and the same request passes when it
+# is sent again. Only this answer is retried, once, and only for GET; any other 401 or 403 is a rejected key.
+GATEWAY_UNAUTHORIZED_MESSAGE = "Could not authenticate user/session"
 # Only retry requests that are safe to repeat. POST is excluded (a committed-then-5xx
 # create must not be duplicated) EXCEPT for read-only search endpoints, which are the
 # primary source of the transient 5xx (e.g. investigations/_search after a just-created

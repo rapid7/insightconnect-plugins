@@ -15,6 +15,7 @@ from insightconnect_plugin_runtime.helper import clean
 from komand_rapid7_insightidr.connection import Connection
 from komand_rapid7_insightidr.util.constants import (
     DEFAULT_ERROR_MESSAGE,
+    GATEWAY_UNAUTHORIZED_MESSAGE,
     LABEL_REQUEST_TIMEOUT_SECONDS,
     REQUEST_TIMEOUT_SECONDS,
     RETRY_BACKOFF_SECONDS,
@@ -136,9 +137,39 @@ class ResourceHelper(object):
             return endpoint.endswith(RETRYABLE_POST_ENDPOINT_SUFFIXES)
         return True
 
+    @staticmethod
+    def _is_gateway_unauthorized(response: requests.Response) -> bool:
+        """
+        Tells the platform gateway's own 401 apart from a rejected key: the gateway answers 401 with
+        GATEWAY_UNAUTHORIZED_MESSAGE for a valid key when it cannot look up the key's access, and the same request
+        passes when it is sent again.
+
+        :param response: The response to inspect
+        :return: True if the response is that 401
+        """
+        return response.status_code == 401 and GATEWAY_UNAUTHORIZED_MESSAGE in response.text
+
+    def _unauthorized_exception(self, response: requests.Response) -> PluginException:
+        """
+        Builds the exception for a 401 or 403. The gateway's own 401 is named as such, because calling it an
+        invalid API key sends the user to check a key that is fine; every other 401 and 403 is a rejected key.
+
+        :param response: The 401 or 403 response
+        :return: The exception to raise
+        """
+        if self._is_gateway_unauthorized(response):
+            return PluginException(
+                cause=f'The platform gateway answered "{GATEWAY_UNAUTHORIZED_MESSAGE}".',
+                assistance="This is usually temporary, so run the step again. "
+                "If it keeps failing, check the API key of the connection.",
+                data=response.text,
+            )
+        return PluginException(preset=PluginException.Preset.API_KEY, data=response.text)
+
     def _send_with_retry(self, request: requests.Request) -> requests.Response:
         """
-        Sends a request, retrying on transient 5xx responses with backoff.
+        Sends a request, retrying on transient 5xx responses with backoff. A GET that meets the gateway's own 401
+        (see `_is_gateway_unauthorized`) is sent once more first.
 
         A newly created record can take a short time to become searchable (~1-2s indexing
         lag), so a follow-up request can transiently return a 5xx. Retrying over a short
@@ -156,6 +187,15 @@ class ResourceHelper(object):
         with requests.Session() as session:
             prepared_request = session.prepare_request(request)
             response = session.send(prepared_request, timeout=REQUEST_TIMEOUT_SECONDS)
+            if request.method.upper() == "GET" and self._is_gateway_unauthorized(response):
+                backoff = RETRY_BACKOFF_SECONDS[0]
+                backoff += random.uniform(0, RETRY_JITTER_SECONDS)  # nosec B311 - jitter timing, not security-sensitive
+                self.logger.info(
+                    f"The platform gateway answered 401 (request ID: {correlation_id}). "
+                    f"Retrying once in {backoff:.1f}s."
+                )
+                time.sleep(backoff)
+                response = session.send(prepared_request, timeout=REQUEST_TIMEOUT_SECONDS)
             if not retryable:
                 return response
             for attempt in range(1, RETRY_MAX_ATTEMPTS):
@@ -251,7 +291,7 @@ class ResourceHelper(object):
             if response.status_code == 400:
                 raise PluginException(preset=PluginException.Preset.BAD_REQUEST, data=response.text)
             if response.status_code in [401, 403]:
-                raise PluginException(preset=PluginException.Preset.API_KEY, data=response.text)
+                raise self._unauthorized_exception(response)
             if response.status_code == 404:
                 raise PluginException(
                     cause="Resource not found.",

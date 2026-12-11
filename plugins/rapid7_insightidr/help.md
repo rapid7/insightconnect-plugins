@@ -3428,6 +3428,7 @@ Example output:
 
 # Version History
 
+* 12.0.14 - Retried a GET once when the platform gateway answers 401 `Could not authenticate user/session` | Named that answer in the error instead of an invalid API key
 * 12.0.13 - Actions: `Advanced Query on Log` and `Advanced Query on Log Set` - Resubmit a query that stops making progress, within the step timeout | Return events when a label lookup fails, with a timeout and retries on label lookups | Fix label lookups failing when steps run at the same time | Updated SDK to the latest version (6.6.1)
 * 12.0.12 - Triggers: `Get New Alerts` and `Get New Investigations` - Enforced a minimum `frequency` | Improved error retry handling | Updated dependencies
 * 12.0.11 - Trigger `Get New Alerts`: Updated for transient network errors and dedupe state persisted across restarts | Fixed pagination | Added requests timeout
