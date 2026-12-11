@@ -100,7 +100,7 @@ def process_lines(log: Logger, text: str | bytes, expression: str) -> bytes:
     try:
         # Use subprocess with proper stdin handling
         with subprocess.Popen(
-            [AWK, expression],
+            [AWK, "--sandbox", "--", expression],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,

@@ -1,7 +1,7 @@
 {
-	"spec": "90a9f2cb7c8118eed3b2d1bd678ed3a1",
-	"manifest": "e4f0e2c14c975deb69a8baaf250c655a",
-	"setup": "c4ab955bc49de8e33630b42cb9e26715",
+	"spec": "429856d2a76792dd32905360ae6755e3",
+	"manifest": "90517bfc31dfef132c826dbbec10beb9",
+	"setup": "85a0145628f667e92e6edad8c06773fd",
 	"schemas": [
 		{
 			"identifier": "process_file/schema.py",
