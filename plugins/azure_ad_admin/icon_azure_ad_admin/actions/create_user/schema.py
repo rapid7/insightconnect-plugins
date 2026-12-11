@@ -14,6 +14,7 @@ class Input:
     NOTIFY_EMAIL_BODY = "notify_email_body"
     NOTIFY_FROM = "notify_from"
     NOTIFY_RECIPIENT = "notify_recipient"
+    TENANT_OVERRIDE = "tenant_override"
     USER_PRINCIPAL_NAME = "user_principal_name"
 
 
@@ -63,6 +64,12 @@ class CreateUserInput(insightconnect_plugin_runtime.Input):
       "title": "Recipient of Creation Email",
       "description": "Email address of the account to be notified of user creation",
       "order": 6
+    },
+    "tenant_override": {
+      "type": "string",
+      "title": "Tenant Override",
+      "description": "Optional tenant ID (GUID) or verified tenant domain to authenticate against for this action, using the connection's application credentials. Must match the connection's Tenant ID or be listed in the connection's Allowed Tenants. If empty, the connection's Tenant ID is used. Use the same value for every step that targets the same user, group or device",
+      "order": 8
     },
     "user_principal_name": {
       "type": "string",

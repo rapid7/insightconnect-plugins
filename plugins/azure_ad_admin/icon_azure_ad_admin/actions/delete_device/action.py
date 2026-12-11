@@ -2,7 +2,6 @@ import insightconnect_plugin_runtime
 from .schema import DeleteDeviceInput, DeleteDeviceOutput, Input, Output, Component
 
 # Custom imports below
-import requests
 from icon_azure_ad_admin.util.api_utils import raise_for_status
 from icon_azure_ad_admin.util.constants import Endpoint
 
@@ -17,10 +16,15 @@ class DeleteDevice(insightconnect_plugin_runtime.Action):
         )
 
     def run(self, params={}):
-        response = requests.request(
+        # START INPUT BINDING - DO NOT REMOVE - ANY INPUTS BELOW WILL UPDATE WITH YOUR PLUGIN SPEC AFTER REGENERATION
+        device_id = params.get(Input.DEVICEID)
+        tenant_override = params.get(Input.TENANT_OVERRIDE, "")
+        # END INPUT BINDING - DO NOT REMOVE
+
+        response = self.connection.graph_request(
             method="DELETE",
-            url=Endpoint.DEVICE_ID.format(self.connection.tenant, device_id=params.get(Input.DEVICEID)),
-            headers=self.connection.get_headers(self.connection.get_auth_token()),
+            path=Endpoint.DEVICE_ID.format(device_id=device_id),
+            tenant_override=tenant_override,
         )
         raise_for_status(response)
         return {Output.SUCCESS: True}

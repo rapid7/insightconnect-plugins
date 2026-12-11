@@ -13,6 +13,7 @@ class Input:
     DEPARTMENT = "department"
     JOB_TITLE = "job_title"
     STATE = "state"
+    TENANT_OVERRIDE = "tenant_override"
     USER_ID = "user_id"
     USER_TYPE = "user_type"
 
@@ -56,6 +57,12 @@ class UpdateUserInfoInput(insightconnect_plugin_runtime.Input):
       "title": "State",
       "description": "The state or province in the users address",
       "order": 5
+    },
+    "tenant_override": {
+      "type": "string",
+      "title": "Tenant Override",
+      "description": "Optional tenant ID (GUID) or verified tenant domain to authenticate against for this action, using the connection's application credentials. Must match the connection's Tenant ID or be listed in the connection's Allowed Tenants. If empty, the connection's Tenant ID is used. Use the same value for every step that targets the same user, group or device",
+      "order": 8
     },
     "user_id": {
       "type": "string",

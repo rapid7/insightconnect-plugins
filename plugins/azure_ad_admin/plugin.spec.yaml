@@ -4,7 +4,7 @@ products: [insightconnect]
 name: azure_ad_admin
 title: Microsoft Entra ID Admin
 description: "Microsoft Entra ID Admin performs administrative tasks in Microsoft Entra ID (formerly Azure AD).\n\nIt uses the [User](https://docs.microsoft.com/en-us/graph/api/resources/user?view=graph-rest-1.0) endpoint in the [Microsoft Graph API](https://docs.microsoft.com/en-us/graph/overview?view=graph-rest-1.0)"
-version: 6.0.1
+version: 6.1.0
 connection_version: 4
 vendor: rapid7
 cloud_ready: true
@@ -14,7 +14,7 @@ supported_versions: ["2022-05-30"]
 status: []
 sdk:
   type: slim
-  version: 6.6.0
+  version: 6.6.1
   user: nobody
 key_features:
   - Add and remove users
@@ -23,11 +23,23 @@ key_features:
   - Enable, disable, get, search and delete devices
   - Get user group and role memberships
 requirements:
-  - "The application this plugin connects to needs the following Application permissions in Microsoft Graph:
+  - "Permissions by action (Microsoft Graph Application permissions). Grant only what the actions you use require:
+      \n\n**Active Response (least privilege)**
+      \n\t* Get User Info: `User.Read.All`
+      \n\t* Disable User Account / Enable User Account: `User.EnableDisableAccount.All` and `User.Read.All`
+      \n\t* Revoke Sign-In Sessions: `User.RevokeSessions.All`
+      \n\n**All other actions** (Update User Info, Change User Password, Force User to Change Password, Create User and Notify, group actions, device actions, Get User Memberships): use the permission set listed below. Create User and Notify additionally needs `Mail.Send` to send the notification email. Narrower permissions may work for individual actions but have not been validated for this plugin.
+      \n\n**Trigger**: Risk Detection needs `IdentityRiskEvent.Read.All`.
+      \n\nPermissions must be granted as Application permissions with admin consent in every tenant the plugin targets."
+  - "Multitenant use: a single multitenant app registration, one connection and one Client ID and secret can be used against several tenants. Set the connection `Tenant ID` to the default tenant and list any other tenant IDs or verified domains in `Allowed Tenants`. Set `Tenant Override` on an action to authenticate against one of those tenants instead. Admin consent must be granted to the app in each tenant, and the directory role requirements below apply in each tenant. An override that is not the connection Tenant ID and is not in `Allowed Tenants` is rejected, and a failed authentication against an override tenant never falls back to the default tenant. `Tenant Override` has no effect on the Risk Detection trigger, which always uses the connection Tenant ID. Sovereign and national clouds are not supported."
+  - "Original accounts versus guest accounts: Microsoft Graph does not revoke sign-in sessions for external (guest) users through the tenant where the guest object lives, because external users sign in through their home tenant. To revoke sessions or disable the original account of an external user, set `Tenant Override` to the user's home tenant and use the user's home UPN or Object ID. Using the guest UPN, for example `jane_subsidiary.com#EXT#@company.onmicrosoft.com`, only affects the guest object in the resource tenant. User IDs may be provided raw (`#EXT#`) or already URL encoded (`%23EXT%23`); both forms are accepted."
+  - "The application this plugin connects to needs the following Application permissions in Microsoft Graph to use all actions in the plugin:
       \n\t* Directory.ReadWrite.All
       \n\t* User.ReadWrite.All
       \n\t* Device.ReadWrite.All
       \n\t* IdentityRiskEvent.Read.All
+      \n\t* User.RevokeSessions.All
+      \n\t* Mail.Send
       \n\nAll permissions can be set in the Azure Portal under `App registrations` -> `<YOUR_APP>` -> `API permissions` -> `Add a permission` -> `Microsoft Graph` -> `Application permissions`. Admin consent must be granted after adding permissions.\n"
   - "The application will need a directory role assigned to perform write operations on users and devices. Choose the least-privileged role for your use case:
   \n\t* **User Administrator** - manage non-admin users (disable, enable, create, delete, password reset)
@@ -35,9 +47,13 @@ requirements:
   \n\t* **Privileged Authentication Administrator** - manage all users including admins (except Global Admins)
   \n\t* **Global Administrator** - only required if managing other Global Admin accounts
   \n\nRecommended minimum: assign `User Administrator` and `Cloud Device Administrator`. Only escalate to Global Administrator if you need to disable/enable accounts that hold admin roles.
+  \n\n**Privileged target accounts**: disabling or enabling an account, and changing sensitive properties or passwords, for users who hold administrator roles requires the application to hold a role at least as privileged as the roles of the target account (see Microsoft's \"Who can perform sensitive actions\" table). In delegated scenarios Microsoft lists `Privileged Authentication Administrator` as the least privileged role for all administrators; `Global Administrator` is needed for Global Administrator targets. Microsoft does not document a directory role requirement for Revoke Sign-In Sessions, but the same restriction may cause `403` responses for privileged targets. Role assignments are per tenant.
   \n\nTo assign a role, go to `Microsoft Entra ID` -> `Roles and administrators`. Select the desired role, click `Add assignments`, search for your application, and click `Add`."
-troubleshooting: "Trigger `risk_detection` needs Application permission to set as `IdentityRiskEvent.Read.All`"
+troubleshooting:
+  - "Trigger `risk_detection` needs Application permission to set as `IdentityRiskEvent.Read.All`"
+  - "A `Tenant Override` is accepted only if it is the connection `Tenant ID` or is listed in `Allowed Tenants`. Tenants are compared by the exact value, so if the connection `Tenant ID` is a GUID and the override is a domain of the same tenant (or the other way round), the override is rejected until that value is added to `Allowed Tenants`."
 version_history:
+  - "6.1.0 - New optional `Tenant Override` input on all actions and `Allowed Tenants` connection input for multitenant app registrations | Removed the tenant from Graph URLs | Guest user IDs containing `#EXT#` are now encoded as a single path segment | Added request timeouts | Updated SDK to the latest version (6.6.1)"
   - "6.0.1 - `List Group Members`: Added pagination to return all group members | Updated SDK to the latest version (6.6.0)"
   - "6.0.0 - `Get User Info`: Fixed output validation error when manager has `employeeOrgData` populated with `costCenter` or `division`"
   - "5.1.0 - Renamed plugin to Microsoft Entra ID Admin | New action Get User Memberships. | Updated SDK to the latest version (6.5.1)"
@@ -990,6 +1006,12 @@ connection:
     type: credential_secret_key
     required: true
     example: JqQX2PNo9bpM0uEihUPzyrh
+  allowed_tenants:
+    title: Allowed Tenants
+    description: Tenant IDs (GUIDs) or verified tenant domains that actions may target with the Tenant Override input, in addition to the Tenant ID above. If empty, Tenant Override values other than the Tenant ID are rejected
+    type: "[]string"
+    required: false
+    example: ["subsidiary.com", "6c1b2d9e-8a4f-4f0e-9d3b-5a7c1e2f3a4b"]
 actions:
   disable_user_account:
     title: Disable User Account
@@ -1001,6 +1023,12 @@ actions:
         description: User ID to disable
         required: true
         example: user@example.com
+      tenant_override:
+        title: Tenant Override
+        description: Optional tenant ID (GUID) or verified tenant domain to authenticate against for this action, using the connection's application credentials. Must match the connection's Tenant ID or be listed in the connection's Allowed Tenants. If empty, the connection's Tenant ID is used. Use the same value for every step that targets the same user, group or device
+        type: string
+        required: false
+        example: subsidiary.com
     output:
       success:
         title: Success
@@ -1018,6 +1046,12 @@ actions:
         description: User ID to enable
         required: true
         example: user@example.com
+      tenant_override:
+        title: Tenant Override
+        description: Optional tenant ID (GUID) or verified tenant domain to authenticate against for this action, using the connection's application credentials. Must match the connection's Tenant ID or be listed in the connection's Allowed Tenants. If empty, the connection's Tenant ID is used. Use the same value for every step that targets the same user, group or device
+        type: string
+        required: false
+        example: subsidiary.com
     output:
       success:
         title: Success
@@ -1035,6 +1069,12 @@ actions:
         description: Retrieve information about specific User ID
         required: true
         example: user@example.com
+      tenant_override:
+        title: Tenant Override
+        description: Optional tenant ID (GUID) or verified tenant domain to authenticate against for this action, using the connection's application credentials. Must match the connection's Tenant ID or be listed in the connection's Allowed Tenants. If empty, the connection's Tenant ID is used. Use the same value for every step that targets the same user, group or device
+        type: string
+        required: false
+        example: subsidiary.com
     output:
       user_information:
         title: User Information
@@ -1089,6 +1129,12 @@ actions:
         description: User from which email notifcation will be sent
         type: string
         example: user@example.com
+      tenant_override:
+        title: Tenant Override
+        description: Optional tenant ID (GUID) or verified tenant domain to authenticate against for this action, using the connection's application credentials. Must match the connection's Tenant ID or be listed in the connection's Allowed Tenants. If empty, the connection's Tenant ID is used. Use the same value for every step that targets the same user, group or device
+        type: string
+        required: false
+        example: subsidiary.com
     output:
       success:
         title: Success
@@ -1106,6 +1152,12 @@ actions:
         description: User ID to password change
         required: true
         example: user@example.com
+      tenant_override:
+        title: Tenant Override
+        description: Optional tenant ID (GUID) or verified tenant domain to authenticate against for this action, using the connection's application credentials. Must match the connection's Tenant ID or be listed in the connection's Allowed Tenants. If empty, the connection's Tenant ID is used. Use the same value for every step that targets the same user, group or device
+        type: string
+        required: false
+        example: subsidiary.com
     output:
       success:
         title: Success
@@ -1129,6 +1181,12 @@ actions:
         description: The new password
         required: true
         example: newPassword
+      tenant_override:
+        title: Tenant Override
+        description: Optional tenant ID (GUID) or verified tenant domain to authenticate against for this action, using the connection's application credentials. Must match the connection's Tenant ID or be listed in the connection's Allowed Tenants. If empty, the connection's Tenant ID is used. Use the same value for every step that targets the same user, group or device
+        type: string
+        required: false
+        example: subsidiary.com
     output:
       success:
         title: Success
@@ -1146,6 +1204,12 @@ actions:
         type: string
         required: true
         example: displayName
+      tenant_override:
+        title: Tenant Override
+        description: Optional tenant ID (GUID) or verified tenant domain to authenticate against for this action, using the connection's application credentials. Must match the connection's Tenant ID or be listed in the connection's Allowed Tenants. If empty, the connection's Tenant ID is used. Use the same value for every step that targets the same user, group or device
+        type: string
+        required: false
+        example: subsidiary.com
     output:
         group:
           title: Group
@@ -1169,6 +1233,12 @@ actions:
         type: string
         required: true
         example: Example Group Name
+      tenant_override:
+        title: Tenant Override
+        description: Optional tenant ID (GUID) or verified tenant domain to authenticate against for this action, using the connection's application credentials. Must match the connection's Tenant ID or be listed in the connection's Allowed Tenants. If empty, the connection's Tenant ID is used. Use the same value for every step that targets the same user, group or device
+        type: string
+        required: false
+        example: subsidiary.com
     output:
       success:
         title: Success
@@ -1192,6 +1262,12 @@ actions:
         type: "[]string"
         required: true
         example: ["b4d41d4-eb13-4a33-99b5-7d7290df22e9"]
+      tenant_override:
+        title: Tenant Override
+        description: Optional tenant ID (GUID) or verified tenant domain to authenticate against for this action, using the connection's application credentials. Must match the connection's Tenant ID or be listed in the connection's Allowed Tenants. If empty, the connection's Tenant ID is used. Use the same value for every step that targets the same user, group or device
+        type: string
+        required: false
+        example: subsidiary.com
     output:
       success:
         title: Success
@@ -1215,6 +1291,12 @@ actions:
         type: string
         required: true
         example: Example Group Name
+      tenant_override:
+        title: Tenant Override
+        description: Optional tenant ID (GUID) or verified tenant domain to authenticate against for this action, using the connection's application credentials. Must match the connection's Tenant ID or be listed in the connection's Allowed Tenants. If empty, the connection's Tenant ID is used. Use the same value for every step that targets the same user, group or device
+        type: string
+        required: false
+        example: subsidiary.com
     output:
       success:
         title: Success
@@ -1268,6 +1350,12 @@ actions:
         description: A string value that can be used to classify user types in your directory, such as Member and Guest
         required: false
         example: Member
+      tenant_override:
+        title: Tenant Override
+        description: Optional tenant ID (GUID) or verified tenant domain to authenticate against for this action, using the connection's application credentials. Must match the connection's Tenant ID or be listed in the connection's Allowed Tenants. If empty, the connection's Tenant ID is used. Use the same value for every step that targets the same user, group or device
+        type: string
+        required: false
+        example: subsidiary.com
     output:
       success:
         title: Success
@@ -1285,6 +1373,12 @@ actions:
         type: string
         example: user@example.com
         required: true
+      tenant_override:
+        title: Tenant Override
+        description: Optional tenant ID (GUID) or verified tenant domain to authenticate against for this action, using the connection's application credentials. Must match the connection's Tenant ID or be listed in the connection's Allowed Tenants. If empty, the connection's Tenant ID is used. Use the same value for every step that targets the same user, group or device
+        type: string
+        required: false
+        example: subsidiary.com
     output:
       success:
         title: Success
@@ -1302,6 +1396,12 @@ actions:
         type: string
         required: true
         example: 9de5069c-5afe-602b-2ea0-a04b66beb2c0
+      tenant_override:
+        title: Tenant Override
+        description: Optional tenant ID (GUID) or verified tenant domain to authenticate against for this action, using the connection's application credentials. Must match the connection's Tenant ID or be listed in the connection's Allowed Tenants. If empty, the connection's Tenant ID is used. Use the same value for every step that targets the same user, group or device
+        type: string
+        required: false
+        example: subsidiary.com
     output:
       success:
         title: Success
@@ -1319,6 +1419,12 @@ actions:
         type: string
         required: true
         example: 9de5069c-5afe-602b-2ea0-a04b66beb2c0
+      tenant_override:
+        title: Tenant Override
+        description: Optional tenant ID (GUID) or verified tenant domain to authenticate against for this action, using the connection's application credentials. Must match the connection's Tenant ID or be listed in the connection's Allowed Tenants. If empty, the connection's Tenant ID is used. Use the same value for every step that targets the same user, group or device
+        type: string
+        required: false
+        example: subsidiary.com
     output:
       success:
         title: Success
@@ -1336,6 +1442,12 @@ actions:
         type: string
         required: true
         example: 9de5069c-5afe-602b-2ea0-a04b66beb2c0
+      tenant_override:
+        title: Tenant Override
+        description: Optional tenant ID (GUID) or verified tenant domain to authenticate against for this action, using the connection's application credentials. Must match the connection's Tenant ID or be listed in the connection's Allowed Tenants. If empty, the connection's Tenant ID is used. Use the same value for every step that targets the same user, group or device
+        type: string
+        required: false
+        example: subsidiary.com
     output:
       success:
         title: Success
@@ -1353,6 +1465,12 @@ actions:
         type: string
         required: true
         example: 9de5069c-5afe-602b-2ea0-a04b66beb2c0
+      tenant_override:
+        title: Tenant Override
+        description: Optional tenant ID (GUID) or verified tenant domain to authenticate against for this action, using the connection's application credentials. Must match the connection's Tenant ID or be listed in the connection's Allowed Tenants. If empty, the connection's Tenant ID is used. Use the same value for every step that targets the same user, group or device
+        type: string
+        required: false
+        example: subsidiary.com
     output:
       device:
         title: Device
@@ -1388,6 +1506,12 @@ actions:
         type: "[]string"
         required: false
         example: ["id", "createdDateTime"]
+      tenant_override:
+        title: Tenant Override
+        description: Optional tenant ID (GUID) or verified tenant domain to authenticate against for this action, using the connection's application credentials. Must match the connection's Tenant ID or be listed in the connection's Allowed Tenants. If empty, the connection's Tenant ID is used. Use the same value for every step that targets the same user, group or device
+        type: string
+        required: false
+        example: subsidiary.com
     output:
       devices:
         title: Devices
@@ -1405,6 +1529,12 @@ actions:
         type: string
         required: true
         example: bb4d41d4-eb13-4a33-99b5-7d7290df22e9
+      tenant_override:
+        title: Tenant Override
+        description: Optional tenant ID (GUID) or verified tenant domain to authenticate against for this action, using the connection's application credentials. Must match the connection's Tenant ID or be listed in the connection's Allowed Tenants. If empty, the connection's Tenant ID is used. Use the same value for every step that targets the same user, group or device
+        type: string
+        required: false
+        example: subsidiary.com
     output:
       members:
         title: Members
@@ -1430,10 +1560,16 @@ actions:
         example: user@example.com
       next_link:
         title: Next Link
-        description: Pagination link returned from a previous run. If provided, the action will fetch the next page of results instead of starting from the beginning
+        description: Pagination link returned from a previous run. If provided, the action will fetch the next page of results instead of starting from the beginning. Must be a https://graph.microsoft.com URL, and Tenant Override must match the previous run
         type: string
         required: false
         example: https://graph.microsoft.com/v1.0/users/user@example.com/memberOf?$skiptoken=abc123
+      tenant_override:
+        title: Tenant Override
+        description: Optional tenant ID (GUID) or verified tenant domain to authenticate against for this action, using the connection's application credentials. Must match the connection's Tenant ID or be listed in the connection's Allowed Tenants. If empty, the connection's Tenant ID is used. Use the same value for every step that targets the same user, group or device
+        type: string
+        required: false
+        example: subsidiary.com
     output:
       memberships:
         title: Memberships
