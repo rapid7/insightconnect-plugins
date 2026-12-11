@@ -8,8 +8,9 @@ from .schema import (
 )
 
 # Custom imports below
+from icon_azure_ad_admin.util.identity import encode_user_identifier
+from icon_azure_ad_admin.util.constants import Endpoint
 from insightconnect_plugin_runtime.exceptions import PluginException
-import requests
 
 
 class ForceUserToChangePassword(insightconnect_plugin_runtime.Action):
@@ -22,14 +23,17 @@ class ForceUserToChangePassword(insightconnect_plugin_runtime.Action):
         )
 
     def run(self, params={}):
+        # START INPUT BINDING - DO NOT REMOVE - ANY INPUTS BELOW WILL UPDATE WITH YOUR PLUGIN SPEC AFTER REGENERATION
         user_id = params.get(Input.USER_ID)
-        endpoint = f"https://graph.microsoft.com/v1.0/{self.connection.tenant}/users/{user_id}"
+        tenant_override = params.get(Input.TENANT_OVERRIDE, "")
+        # END INPUT BINDING - DO NOT REMOVE
+
+        endpoint = Endpoint.USER_ID.format(user_id=encode_user_identifier(user_id))
 
         self.logger.info(f"Enabling user: {user_id}")
 
-        headers = self.connection.get_headers(self.connection.get_auth_token())
         data = {"passwordProfile": {"forceChangePasswordNextSignIn": True}}
-        result = requests.patch(endpoint, headers=headers, json=data)
+        result = self.connection.graph_request("PATCH", endpoint, tenant_override=tenant_override, json=data)
 
         if not result.status_code == 204:
             raise PluginException(

@@ -4,6 +4,7 @@ import json
 
 
 class Input:
+    ALLOWED_TENANTS = "allowed_tenants"
     APPLICATION_ID = "application_id"
     APPLICATION_SECRET = "application_secret"
     TENANT_ID = "tenant_id"
@@ -15,6 +16,15 @@ class ConnectionSchema(insightconnect_plugin_runtime.Input):
   "type": "object",
   "title": "Variables",
   "properties": {
+    "allowed_tenants": {
+      "type": "array",
+      "title": "Allowed Tenants",
+      "description": "Tenant IDs (GUIDs) or verified tenant domains that actions may target with the Tenant Override input, in addition to the Tenant ID above. If empty, Tenant Override values other than the Tenant ID are rejected",
+      "items": {
+        "type": "string"
+      },
+      "order": 4
+    },
     "application_id": {
       "type": "string",
       "title": "App ID",

@@ -13,6 +13,7 @@ from parameterized import parameterized
 from util import Util
 
 
+@patch("requests.post", new=Util.mocked_requests)
 @patch("requests.request", side_effect=Util.mocked_requests)
 class TestListGroupMembers(TestCase):
     @classmethod

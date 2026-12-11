@@ -14,11 +14,27 @@ It uses the [User](https://docs.microsoft.com/en-us/graph/api/resources/user?vie
 
 # Requirements
 
-* The application this plugin connects to needs the following Application permissions in Microsoft Graph: 
+* Permissions by action (Microsoft Graph Application permissions). Grant only what the actions you use require: 
+
+**Active Response (least privilege)** 
+	* Get User Info: `User.Read.All` 
+	* Disable User Account / Enable User Account: `User.EnableDisableAccount.All` and `User.Read.All` 
+	* Revoke Sign-In Sessions: `User.RevokeSessions.All` 
+
+**All other actions** (Update User Info, Change User Password, Force User to Change Password, Create User and Notify, group actions, device actions, Get User Memberships): use the permission set listed below. Create User and Notify additionally needs `Mail.Send` to send the notification email. Narrower permissions may work for individual actions but have not been validated for this plugin. 
+
+**Trigger**: Risk Detection needs `IdentityRiskEvent.Read.All`. 
+
+Permissions must be granted as Application permissions with admin consent in every tenant the plugin targets.
+* Multitenant use: a single multitenant app registration, one connection and one Client ID and secret can be used against several tenants. Set the connection `Tenant ID` to the default tenant and list any other tenant IDs or verified domains in `Allowed Tenants`. Set `Tenant Override` on an action to authenticate against one of those tenants instead. Admin consent must be granted to the app in each tenant, and the directory role requirements below apply in each tenant. An override that is not the connection Tenant ID and is not in `Allowed Tenants` is rejected, and a failed authentication against an override tenant never falls back to the default tenant. `Tenant Override` has no effect on the Risk Detection trigger, which always uses the connection Tenant ID. Sovereign and national clouds are not supported.
+* Original accounts versus guest accounts: Microsoft Graph does not revoke sign-in sessions for external (guest) users through the tenant where the guest object lives, because external users sign in through their home tenant. To revoke sessions or disable the original account of an external user, set `Tenant Override` to the user's home tenant and use the user's home UPN or Object ID. Using the guest UPN, for example `jane_subsidiary.com#EXT#@company.onmicrosoft.com`, only affects the guest object in the resource tenant. User IDs may be provided raw (`#EXT#`) or already URL encoded (`%23EXT%23`); both forms are accepted.
+* The application this plugin connects to needs the following Application permissions in Microsoft Graph to use all actions in the plugin: 
 	* Directory.ReadWrite.All 
 	* User.ReadWrite.All 
 	* Device.ReadWrite.All 
 	* IdentityRiskEvent.Read.All 
+	* User.RevokeSessions.All 
+	* Mail.Send 
 
 All permissions can be set in the Azure Portal under `App registrations` -> `<YOUR_APP>` -> `API permissions` -> `Add a permission` -> `Microsoft Graph` -> `Application permissions`. Admin consent must be granted after adding permissions.
 
@@ -29,6 +45,8 @@ All permissions can be set in the Azure Portal under `App registrations` -> `<YO
 	* **Global Administrator** - only required if managing other Global Admin accounts 
 
 Recommended minimum: assign `User Administrator` and `Cloud Device Administrator`. Only escalate to Global Administrator if you need to disable/enable accounts that hold admin roles. 
+
+**Privileged target accounts**: disabling or enabling an account, and changing sensitive properties or passwords, for users who hold administrator roles requires the application to hold a role at least as privileged as the roles of the target account (see Microsoft's "Who can perform sensitive actions" table). In delegated scenarios Microsoft lists `Privileged Authentication Administrator` as the least privileged role for all administrators; `Global Administrator` is needed for Global Administrator targets. Microsoft does not document a directory role requirement for Revoke Sign-In Sessions, but the same restriction may cause `403` responses for privileged targets. Role assignments are per tenant. 
 
 To assign a role, go to `Microsoft Entra ID` -> `Roles and administrators`. Select the desired role, click `Add assignments`, search for your application, and click `Add`.
 
@@ -44,6 +62,7 @@ The connection configuration accepts the following parameters:
 
 |Name|Type|Default|Required|Description|Enum|Example|Placeholder|Tooltip|
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+|allowed_tenants|[]string|None|False|Tenant IDs (GUIDs) or verified tenant domains that actions may target with the Tenant Override input, in addition to the Tenant ID above. If empty, Tenant Override values other than the Tenant ID are rejected|None|["subsidiary.com", "6c1b2d9e-8a4f-4f0e-9d3b-5a7c1e2f3a4b"]|None|None|
 |application_id|string|None|True|The ID of the registered application that obtained the refresh token|None|6731de76-14a6-49ae-97bc-6eba6914391e|None|None|
 |application_secret|credential_secret_key|None|True|The secret of the registered application that obtained the refresh token|None|JqQX2PNo9bpM0uEihUPzyrh|None|None|
 |tenant_id|string|None|True|The ID of the directory that identifies the tenant|None|5ceea899-ae8c-4ff1-fffe-353646eeeff0|None|None|
@@ -52,6 +71,10 @@ Example input:
 
 ```
 {
+  "allowed_tenants": [
+    "subsidiary.com",
+    "6c1b2d9e-8a4f-4f0e-9d3b-5a7c1e2f3a4b"
+  ],
   "application_id": "6731de76-14a6-49ae-97bc-6eba6914391e",
   "application_secret": "JqQX2PNo9bpM0uEihUPzyrh",
   "tenant_id": "5ceea899-ae8c-4ff1-fffe-353646eeeff0"
@@ -72,6 +95,7 @@ This action is used to add a user to a group
 |Name|Type|Default|Required|Description|Enum|Example|Placeholder|Tooltip|
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 |group_name|string|None|True|Name of the group to add a user to|None|Example Group Name|None|None|
+|tenant_override|string|None|False|Optional tenant ID (GUID) or verified tenant domain to authenticate against for this action, using the connection's application credentials. Must match the connection's Tenant ID or be listed in the connection's Allowed Tenants. If empty, the connection's Tenant ID is used. Use the same value for every step that targets the same user, group or device|None|subsidiary.com|None|None|
 |user_id|string|None|True|User ID|None|user@example.com|None|None|
   
 Example input:
@@ -79,6 +103,7 @@ Example input:
 ```
 {
   "group_name": "Example Group Name",
+  "tenant_override": "subsidiary.com",
   "user_id": "user@example.com"
 }
 ```
@@ -106,6 +131,7 @@ This action is used to add a user to a set of groups by group ID
 |Name|Type|Default|Required|Description|Enum|Example|Placeholder|Tooltip|
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 |group_id|[]string|None|True|IDs of Groups to Add User to|None|["b4d41d4-eb13-4a33-99b5-7d7290df22e9"]|None|None|
+|tenant_override|string|None|False|Optional tenant ID (GUID) or verified tenant domain to authenticate against for this action, using the connection's application credentials. Must match the connection's Tenant ID or be listed in the connection's Allowed Tenants. If empty, the connection's Tenant ID is used. Use the same value for every step that targets the same user, group or device|None|subsidiary.com|None|None|
 |user_id|string|None|True|User ID to add|None|user@example.com|None|None|
   
 Example input:
@@ -115,6 +141,7 @@ Example input:
   "group_id": [
     "b4d41d4-eb13-4a33-99b5-7d7290df22e9"
   ],
+  "tenant_override": "subsidiary.com",
   "user_id": "user@example.com"
 }
 ```
@@ -142,6 +169,7 @@ This action is used to change a user password by an administrator with appropria
 |Name|Type|Default|Required|Description|Enum|Example|Placeholder|Tooltip|
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 |new_password|password|None|True|The new password|None|newPassword|None|None|
+|tenant_override|string|None|False|Optional tenant ID (GUID) or verified tenant domain to authenticate against for this action, using the connection's application credentials. Must match the connection's Tenant ID or be listed in the connection's Allowed Tenants. If empty, the connection's Tenant ID is used. Use the same value for every step that targets the same user, group or device|None|subsidiary.com|None|None|
 |user_id|string|None|True|User ID to password change|None|user@example.com|None|None|
   
 Example input:
@@ -149,6 +177,7 @@ Example input:
 ```
 {
   "new_password": "newPassword",
+  "tenant_override": "subsidiary.com",
   "user_id": "user@example.com"
 }
 ```
@@ -181,6 +210,7 @@ This action is used to create a user with a randomly generated password and send
 |notify_email_body|string|None|False|Body of the email to be sent out. Use $password to place the generated password|None|Example message to send|None|None|
 |notify_from|string|None|True|User from which email notifcation will be sent|None|user@example.com|None|None|
 |notify_recipient|string|None|True|Email address of the account to be notified of user creation|None|user@example.com|None|None|
+|tenant_override|string|None|False|Optional tenant ID (GUID) or verified tenant domain to authenticate against for this action, using the connection's application credentials. Must match the connection's Tenant ID or be listed in the connection's Allowed Tenants. If empty, the connection's Tenant ID is used. Use the same value for every step that targets the same user, group or device|None|subsidiary.com|None|None|
 |user_principal_name|string|None|True|The user principal name|None|user@example.com|None|None|
   
 Example input:
@@ -193,6 +223,7 @@ Example input:
   "notify_email_body": "Example message to send",
   "notify_from": "user@example.com",
   "notify_recipient": "user@example.com",
+  "tenant_override": "subsidiary.com",
   "user_principal_name": "user@example.com"
 }
 ```
@@ -220,12 +251,14 @@ This action is used to delete the device with the given ID
 |Name|Type|Default|Required|Description|Enum|Example|Placeholder|Tooltip|
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 |deviceId|string|None|True|ID of the device|None|9de5069c-5afe-602b-2ea0-a04b66beb2c0|None|None|
+|tenant_override|string|None|False|Optional tenant ID (GUID) or verified tenant domain to authenticate against for this action, using the connection's application credentials. Must match the connection's Tenant ID or be listed in the connection's Allowed Tenants. If empty, the connection's Tenant ID is used. Use the same value for every step that targets the same user, group or device|None|subsidiary.com|None|None|
   
 Example input:
 
 ```
 {
-  "deviceId": "9de5069c-5afe-602b-2ea0-a04b66beb2c0"
+  "deviceId": "9de5069c-5afe-602b-2ea0-a04b66beb2c0",
+  "tenant_override": "subsidiary.com"
 }
 ```
 
@@ -252,12 +285,14 @@ This action is used to disable the device with the given ID
 |Name|Type|Default|Required|Description|Enum|Example|Placeholder|Tooltip|
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 |deviceId|string|None|True|ID of the device|None|9de5069c-5afe-602b-2ea0-a04b66beb2c0|None|None|
+|tenant_override|string|None|False|Optional tenant ID (GUID) or verified tenant domain to authenticate against for this action, using the connection's application credentials. Must match the connection's Tenant ID or be listed in the connection's Allowed Tenants. If empty, the connection's Tenant ID is used. Use the same value for every step that targets the same user, group or device|None|subsidiary.com|None|None|
   
 Example input:
 
 ```
 {
-  "deviceId": "9de5069c-5afe-602b-2ea0-a04b66beb2c0"
+  "deviceId": "9de5069c-5afe-602b-2ea0-a04b66beb2c0",
+  "tenant_override": "subsidiary.com"
 }
 ```
 
@@ -283,12 +318,14 @@ This action is used to disable a user account. This action will not disable an a
 
 |Name|Type|Default|Required|Description|Enum|Example|Placeholder|Tooltip|
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+|tenant_override|string|None|False|Optional tenant ID (GUID) or verified tenant domain to authenticate against for this action, using the connection's application credentials. Must match the connection's Tenant ID or be listed in the connection's Allowed Tenants. If empty, the connection's Tenant ID is used. Use the same value for every step that targets the same user, group or device|None|subsidiary.com|None|None|
 |user_id|string|None|True|User ID to disable|None|user@example.com|None|None|
   
 Example input:
 
 ```
 {
+  "tenant_override": "subsidiary.com",
   "user_id": "user@example.com"
 }
 ```
@@ -316,12 +353,14 @@ This action is used to enable the device with the given ID
 |Name|Type|Default|Required|Description|Enum|Example|Placeholder|Tooltip|
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 |deviceId|string|None|True|ID of the device|None|9de5069c-5afe-602b-2ea0-a04b66beb2c0|None|None|
+|tenant_override|string|None|False|Optional tenant ID (GUID) or verified tenant domain to authenticate against for this action, using the connection's application credentials. Must match the connection's Tenant ID or be listed in the connection's Allowed Tenants. If empty, the connection's Tenant ID is used. Use the same value for every step that targets the same user, group or device|None|subsidiary.com|None|None|
   
 Example input:
 
 ```
 {
-  "deviceId": "9de5069c-5afe-602b-2ea0-a04b66beb2c0"
+  "deviceId": "9de5069c-5afe-602b-2ea0-a04b66beb2c0",
+  "tenant_override": "subsidiary.com"
 }
 ```
 
@@ -347,12 +386,14 @@ This action is used to enable a user account
 
 |Name|Type|Default|Required|Description|Enum|Example|Placeholder|Tooltip|
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+|tenant_override|string|None|False|Optional tenant ID (GUID) or verified tenant domain to authenticate against for this action, using the connection's application credentials. Must match the connection's Tenant ID or be listed in the connection's Allowed Tenants. If empty, the connection's Tenant ID is used. Use the same value for every step that targets the same user, group or device|None|subsidiary.com|None|None|
 |user_id|string|None|True|User ID to enable|None|user@example.com|None|None|
   
 Example input:
 
 ```
 {
+  "tenant_override": "subsidiary.com",
   "user_id": "user@example.com"
 }
 ```
@@ -379,12 +420,14 @@ This action is used to forces a user to change their password on their next succ
 
 |Name|Type|Default|Required|Description|Enum|Example|Placeholder|Tooltip|
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+|tenant_override|string|None|False|Optional tenant ID (GUID) or verified tenant domain to authenticate against for this action, using the connection's application credentials. Must match the connection's Tenant ID or be listed in the connection's Allowed Tenants. If empty, the connection's Tenant ID is used. Use the same value for every step that targets the same user, group or device|None|subsidiary.com|None|None|
 |user_id|string|None|True|User ID to password change|None|user@example.com|None|None|
   
 Example input:
 
 ```
 {
+  "tenant_override": "subsidiary.com",
   "user_id": "user@example.com"
 }
 ```
@@ -412,12 +455,14 @@ This action is used to get the device with the given ID
 |Name|Type|Default|Required|Description|Enum|Example|Placeholder|Tooltip|
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 |deviceId|string|None|True|ID of the device|None|9de5069c-5afe-602b-2ea0-a04b66beb2c0|None|None|
+|tenant_override|string|None|False|Optional tenant ID (GUID) or verified tenant domain to authenticate against for this action, using the connection's application credentials. Must match the connection's Tenant ID or be listed in the connection's Allowed Tenants. If empty, the connection's Tenant ID is used. Use the same value for every step that targets the same user, group or device|None|subsidiary.com|None|None|
   
 Example input:
 
 ```
 {
-  "deviceId": "9de5069c-5afe-602b-2ea0-a04b66beb2c0"
+  "deviceId": "9de5069c-5afe-602b-2ea0-a04b66beb2c0",
+  "tenant_override": "subsidiary.com"
 }
 ```
 
@@ -481,12 +526,14 @@ This action is used to get a group by its name
 |Name|Type|Default|Required|Description|Enum|Example|Placeholder|Tooltip|
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 |name|string|None|True|Display name to filter|None|displayName|None|None|
+|tenant_override|string|None|False|Optional tenant ID (GUID) or verified tenant domain to authenticate against for this action, using the connection's application credentials. Must match the connection's Tenant ID or be listed in the connection's Allowed Tenants. If empty, the connection's Tenant ID is used. Use the same value for every step that targets the same user, group or device|None|subsidiary.com|None|None|
   
 Example input:
 
 ```
 {
-  "name": "displayName"
+  "name": "displayName",
+  "tenant_override": "subsidiary.com"
 }
 ```
 
@@ -541,12 +588,14 @@ This action is used to get user information
 
 |Name|Type|Default|Required|Description|Enum|Example|Placeholder|Tooltip|
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+|tenant_override|string|None|False|Optional tenant ID (GUID) or verified tenant domain to authenticate against for this action, using the connection's application credentials. Must match the connection's Tenant ID or be listed in the connection's Allowed Tenants. If empty, the connection's Tenant ID is used. Use the same value for every step that targets the same user, group or device|None|subsidiary.com|None|None|
 |user_id|string|None|True|Retrieve information about specific User ID|None|user@example.com|None|None|
   
 Example input:
 
 ```
 {
+  "tenant_override": "subsidiary.com",
   "user_id": "user@example.com"
 }
 ```
@@ -589,7 +638,8 @@ can be passed back as input in a loop step to retrieve additional pages
 
 |Name|Type|Default|Required|Description|Enum|Example|Placeholder|Tooltip|
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-|next_link|string|None|False|Pagination link returned from a previous run. If provided, the action will fetch the next page of results instead of starting from the beginning|None|https://graph.microsoft.com/v1.0/users/user@example.com/memberOf?$skiptoken=abc123|None|None|
+|next_link|string|None|False|Pagination link returned from a previous run. If provided, the action will fetch the next page of results instead of starting from the beginning. Must be a https://graph.microsoft.com URL, and Tenant Override must match the previous run|None|https://graph.microsoft.com/v1.0/users/user@example.com/memberOf?$skiptoken=abc123|None|None|
+|tenant_override|string|None|False|Optional tenant ID (GUID) or verified tenant domain to authenticate against for this action, using the connection's application credentials. Must match the connection's Tenant ID or be listed in the connection's Allowed Tenants. If empty, the connection's Tenant ID is used. Use the same value for every step that targets the same user, group or device|None|subsidiary.com|None|None|
 |user_id|string|None|True|User ID or user principal name to retrieve memberships for|None|user@example.com|None|None|
   
 Example input:
@@ -597,6 +647,7 @@ Example input:
 ```
 {
   "next_link": "https://graph.microsoft.com/v1.0/users/user@example.com/memberOf?$skiptoken=abc123",
+  "tenant_override": "subsidiary.com",
   "user_id": "user@example.com"
 }
 ```
@@ -639,12 +690,14 @@ devices, service principals and other groups as members
 |Name|Type|Default|Required|Description|Enum|Example|Placeholder|Tooltip|
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 |group_id|string|None|True|ID of group to search for|None|bb4d41d4-eb13-4a33-99b5-7d7290df22e9|None|None|
+|tenant_override|string|None|False|Optional tenant ID (GUID) or verified tenant domain to authenticate against for this action, using the connection's application credentials. Must match the connection's Tenant ID or be listed in the connection's Allowed Tenants. If empty, the connection's Tenant ID is used. Use the same value for every step that targets the same user, group or device|None|subsidiary.com|None|None|
   
 Example input:
 
 ```
 {
-  "group_id": "bb4d41d4-eb13-4a33-99b5-7d7290df22e9"
+  "group_id": "bb4d41d4-eb13-4a33-99b5-7d7290df22e9",
+  "tenant_override": "subsidiary.com"
 }
 ```
 
@@ -689,6 +742,7 @@ This action is used to remove a user from a group
 |Name|Type|Default|Required|Description|Enum|Example|Placeholder|Tooltip|
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 |group_name|string|None|True|Group Name to manage|None|Example Group Name|None|None|
+|tenant_override|string|None|False|Optional tenant ID (GUID) or verified tenant domain to authenticate against for this action, using the connection's application credentials. Must match the connection's Tenant ID or be listed in the connection's Allowed Tenants. If empty, the connection's Tenant ID is used. Use the same value for every step that targets the same user, group or device|None|subsidiary.com|None|None|
 |user_id|string|None|True|User ID to remove from group|None|user@example.com|None|None|
   
 Example input:
@@ -696,6 +750,7 @@ Example input:
 ```
 {
   "group_name": "Example Group Name",
+  "tenant_override": "subsidiary.com",
   "user_id": "user@example.com"
 }
 ```
@@ -723,12 +778,14 @@ invalidating all refresh tokens and cookies
 
 |Name|Type|Default|Required|Description|Enum|Example|Placeholder|Tooltip|
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+|tenant_override|string|None|False|Optional tenant ID (GUID) or verified tenant domain to authenticate against for this action, using the connection's application credentials. Must match the connection's Tenant ID or be listed in the connection's Allowed Tenants. If empty, the connection's Tenant ID is used. Use the same value for every step that targets the same user, group or device|None|subsidiary.com|None|None|
 |user_id|string|None|True|User ID to revoke|None|user@example.com|None|None|
   
 Example input:
 
 ```
 {
+  "tenant_override": "subsidiary.com",
   "user_id": "user@example.com"
 }
 ```
@@ -762,6 +819,7 @@ queries?tabs=http#device-properties
 |orderBy|string|None|False|Sorts list results by the provided device parameter|None|displayName|None|None|
 |search|string|None|False|Search parameters by query. See details about query in action description|None|displayName:INTUNE|None|None|
 |select|[]string|None|False|Fields to be included in the output|None|["id", "createdDateTime"]|None|None|
+|tenant_override|string|None|False|Optional tenant ID (GUID) or verified tenant domain to authenticate against for this action, using the connection's application credentials. Must match the connection's Tenant ID or be listed in the connection's Allowed Tenants. If empty, the connection's Tenant ID is used. Use the same value for every step that targets the same user, group or device|None|subsidiary.com|None|None|
   
 Example input:
 
@@ -773,7 +831,8 @@ Example input:
   "select": [
     "id",
     "createdDateTime"
-  ]
+  ],
+  "tenant_override": "subsidiary.com"
 }
 ```
 
@@ -844,6 +903,7 @@ This action is used to update a users information
 |department|string|None|False|The name for the department in which the user works|None|IT|None|None|
 |job_title|string|None|False|The user's job title|None|Desktop Technician|None|None|
 |state|string|None|False|The state or province in the users address|None|MA|None|None|
+|tenant_override|string|None|False|Optional tenant ID (GUID) or verified tenant domain to authenticate against for this action, using the connection's application credentials. Must match the connection's Tenant ID or be listed in the connection's Allowed Tenants. If empty, the connection's Tenant ID is used. Use the same value for every step that targets the same user, group or device|None|subsidiary.com|None|None|
 |user_id|string|None|True|User to updates ID|None|user@example.com|None|None|
 |user_type|string|None|False|A string value that can be used to classify user types in your directory, such as Member and Guest|None|Member|None|None|
   
@@ -856,6 +916,7 @@ Example input:
   "department": "IT",
   "job_title": "Desktop Technician",
   "state": "MA",
+  "tenant_override": "subsidiary.com",
   "user_id": "user@example.com",
   "user_type": "Member"
 }
@@ -1164,9 +1225,12 @@ Example output:
 
 ## Troubleshooting
 
+* Trigger `risk_detection` needs Application permission to set as `IdentityRiskEvent.Read.All`
+* A `Tenant Override` is accepted only if it is the connection `Tenant ID` or is listed in `Allowed Tenants`. Tenants are compared by the exact value, so if the connection `Tenant ID` is a GUID and the override is a domain of the same tenant (or the other way round), the override is rejected until that value is added to `Allowed Tenants`.
 
 # Version History
 
+* 6.1.0 - New optional `Tenant Override` input on all actions and `Allowed Tenants` connection input for multitenant app registrations | Removed the tenant from Graph URLs | Guest user IDs containing `#EXT#` are now encoded as a single path segment | Added request timeouts | Updated SDK to the latest version (6.6.1)
 * 6.0.1 - `List Group Members`: Added pagination to return all group members | Updated SDK to the latest version (6.6.0)
 * 6.0.0 - `Get User Info`: Fixed output validation error when manager has `employeeOrgData` populated with `costCenter` or `division`
 * 5.1.0 - Renamed plugin to Microsoft Entra ID Admin | New action Get User Memberships. | Updated SDK to the latest version (6.5.1)
