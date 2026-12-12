@@ -31,11 +31,13 @@ class ConnectionSchema(insightconnect_plugin_runtime.Input):
     "url": {
       "type": "string",
       "title": "Server URL",
-      "description": "Base URL of the DECTRAX instance e.g. https://dectrax.internal:8443",
+      "description": "Base URL of the DECTRAX API gateway",
+      "default": "https://api.grid.dectrax.com",
       "order": 1
     }
   },
   "required": [
+    "api_key",
     "ssl_verify",
     "url"
   ],

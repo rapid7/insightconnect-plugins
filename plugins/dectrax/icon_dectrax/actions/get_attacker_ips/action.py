@@ -5,12 +5,11 @@ from insightconnect_plugin_runtime.telemetry import auto_instrument
 from .schema import GetAttackerIpsInput, GetAttackerIpsOutput, Input, Output, Component
 
 # Custom imports below
-import requests
 from insightconnect_plugin_runtime.exceptions import PluginException
+from icon_dectrax.util.api import request_get
 
 
 class GetAttackerIps(insightconnect_plugin_runtime.Action):
-
     def __init__(self):
         super(self.__class__, self).__init__(
             name="get_attacker_ips",
@@ -25,32 +24,48 @@ class GetAttackerIps(insightconnect_plugin_runtime.Action):
         limit = params.get(Input.LIMIT, 100)
         # END INPUT BINDING - DO NOT REMOVE
 
-        url = f"{self.connection.base_url}/api/v1/attackers"
+        url = f"{self.connection.base_url}/api/attacks/recent"
         request_params = {"limit": limit} if limit else {}
 
-        try:
-            response = requests.get(
-                url,
-                params=request_params,
-                headers=self.connection.headers,
-                verify=self.connection.verify,
-                timeout=15,
-            )
-            if response.status_code == 200:
-                data = response.json()
-                attackers = data.get("attackers", []) if isinstance(data, dict) else data
-                if not isinstance(attackers, list):
-                    attackers = []
-                return {
-                    Output.ATTACKERS: attackers,
-                    Output.COUNT: len(attackers),
-                }
+        data, response = request_get(
+            url,
+            headers=self.connection.headers,
+            verify=self.connection.verify,
+            params=request_params,
+            status_error_assistance="Please verify API credentials and instance health.",
+        )
+
+        if isinstance(data, dict):
+            raw_items = data.get("attacks") if "attacks" in data else data.get("attackers")
+            if raw_items is None:
+                raw_items = []
+        elif isinstance(data, list):
+            raw_items = data
+        else:
             raise PluginException(
-                cause=f"DECTRAX API returned status code {response.status_code}.",
-                assistance="Please verify API credentials and instance health.",
+                cause=f"Unexpected JSON structure from DECTRAX API (HTTP {response.status_code}).",
+                assistance="Expected a JSON object or list of recent attack events.",
+                data=response.text,
             )
-        except requests.exceptions.RequestException as err:
+
+        if not isinstance(raw_items, list):
             raise PluginException(
-                cause=f"Error connecting to DECTRAX API: {err}",
-                assistance="Verify the instance hostname and network route.",
+                cause=f"Unexpected attacker list type from DECTRAX API (HTTP {response.status_code}).",
+                assistance="Expected a list in the API response.",
+                data=response.text,
             )
+
+        attackers = []
+        seen = set()
+        for item in raw_items:
+            candidate = item.get("ip") if isinstance(item, dict) else item
+            if isinstance(candidate, str) and candidate and candidate not in seen:
+                seen.add(candidate)
+                attackers.append(candidate)
+                if isinstance(limit, int) and limit > 0 and len(attackers) >= limit:
+                    break
+
+        return {
+            Output.ATTACKERS: attackers,
+            Output.COUNT: len(attackers),
+        }

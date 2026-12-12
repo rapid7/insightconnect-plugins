@@ -10,7 +10,7 @@ DECTRAX is a cyber deception platform that deploys high-interaction decoys, hone
 
 # Requirements
 
-* DECTRAX instance URL and optional API Key
+* {'DECTRAX API URL (default': 'https://api.grid.dectrax.com) and API Key'}
 
 # Supported Product Versions
 
@@ -24,9 +24,9 @@ The connection configuration accepts the following parameters:
 
 |Name|Type|Default|Required|Description|Enum|Example|Placeholder|Tooltip|
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-|api_key|credential_secret_key|None|False|API Key for authenticating with DECTRAX|None|9d8f3b2a-1c4e-5d6f-7a8b-9c0d1e2f3a4b|None|None|
+|api_key|credential_secret_key|None|True|API Key for authenticating with DECTRAX|None|9d8f3b2a-1c4e-5d6f-7a8b-9c0d1e2f3a4b|None|None|
 |ssl_verify|boolean|True|True|Verify SSL certificate of DECTRAX instance|None|True|None|None|
-|url|string|None|True|Base URL of the DECTRAX instance e.g. https://dectrax.internal:8443|None|https://dectrax.internal:8443|None|None|
+|url|string|https://api.grid.dectrax.com|True|Base URL of the DECTRAX API gateway|None|https://api.grid.dectrax.com|None|None|
 
 Example input:
 
@@ -34,7 +34,7 @@ Example input:
 {
   "api_key": "9d8f3b2a-1c4e-5d6f-7a8b-9c0d1e2f3a4b",
   "ssl_verify": true,
-  "url": "https://dectrax.internal:8443"
+  "url": "https://api.grid.dectrax.com"
 }
 ```
 
@@ -163,8 +163,8 @@ Example output:
 
 ## Troubleshooting
 
-* Ensure the DECTRAX instance URL is reachable from the InsightConnect orchestrator
-* Verify that the API Key has sufficient read permissions for threat intelligence endpoints
+* Ensure the DECTRAX API URL (e.g. https://api.grid.dectrax.com) is reachable from the InsightConnect orchestrator
+* Verify that the API Key is valid and has read permissions for threat intelligence endpoints
 
 # Version History
 
@@ -172,8 +172,8 @@ Example output:
 
 # Links
 
-* [DECTRAX Repository](https://github.com/Sadman-TheDentian/dectrace)
+* [DECTRAX](https://dectrax.com)
 
 ## References
 
-* [DECTRAX Documentation](https://github.com/Sadman-TheDentian/dectrace#readme)
+* [DECTRAX API Documentation](https://dectrax.com/docs)

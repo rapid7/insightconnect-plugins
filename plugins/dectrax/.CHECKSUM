@@ -1,5 +1,5 @@
 {
-	"spec": "8d973786ab3ee66e8462926989deb709",
+	"spec": "695bf21eb88e3caaa4d76a7c72b51278",
 	"manifest": "ab9d46bba1953ada8cc14aede4478291",
 	"setup": "e3cf1c862f5e8ab5b8056ec137462234",
 	"schemas": [
@@ -17,7 +17,7 @@
 		},
 		{
 			"identifier": "connection/schema.py",
-			"hash": "abdc70cd119fc636ab52c00aabcbd7b7"
+			"hash": "f8e3efc79fa1fafa28b391aa4cd39c5f"
 		}
 	]
 }
