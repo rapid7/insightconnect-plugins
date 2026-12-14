@@ -21,8 +21,11 @@ class TestConnection(TestCase):
         connection.connect(params)
         return connection
 
-    def test_keyless(self, mock_request: Mock) -> None:
-        self.assertEqual({"success": True}, self.connection({}).test())
+    def test_no_key(self, mock_request: Mock) -> None:
+        with self.assertRaises(ConnectionTestException) as context:
+            self.connection({}).test()
+        self.assertEqual("No VPNDetection API key is set.", context.exception.cause)
+        mock_request.assert_not_called()
 
     def test_valid_key(self, mock_request: Mock) -> None:
         self.assertEqual({"success": True}, self.connection({"api_key": {"secretKey": API_KEY}}).test())

@@ -5,12 +5,11 @@ from insightconnect_plugin_runtime.exceptions import PluginException
 
 API_URL = "https://api.vpndetection.io/"
 TIMEOUT = 10
-USER_AGENT = "rapid7-insightconnect-vpndetection/1.0.0"
+USER_AGENT = "rapid7-insightconnect-vpndetection/1.0.1"
 
 DETECTIONS = ("vpn", "relay", "tor", "hosting", "cdn", "resproxy", "dcproxy", "mobproxy", "pubproxy")
-# An answer can leave these flags out (is_vpn without a key, the rest without a paid one): that must not
-# read as a clean address.
-KEYED_FLAGS = (
+# An answer leaves out the flags the API key doesn't cover, which must not read as a clean address.
+COVERED_FLAGS = (
     "is_vpn",
     "is_hosting",
     "is_cdn",
@@ -26,7 +25,7 @@ KEYED_FLAGS = (
     "is_dns_resolver",
     "is_bittorrent",
 )
-KEYLESS_FLAGS = ("is_bogon", "is_relay", "is_tor", "is_anycast")
+CORE_FLAGS = ("is_bogon", "is_relay", "is_tor", "is_anycast")
 DETECTION_FIELDS = ("provider", "provider_name", "confidence", "last_seen")
 LOCATION_FIELDS = (
     "continent",
@@ -60,10 +59,17 @@ class VPNDetectionAPI:
                 cause=f"'{address}' is not a valid IP address.",
                 assistance="Provide an IPv4 or IPv6 address, such as 185.220.101.1.",
             )
-        headers = {"User-Agent": USER_AGENT, "Accept": "application/json"}
-        if self.api_key:
-            # The key goes in a header, never in the URL, where it would end up in logs.
-            headers["Authorization"] = f"Bearer {self.api_key}"
+        if not self.api_key:
+            raise PluginException(
+                cause="No VPNDetection API key is set.",
+                assistance="Add your API key, from https://vpndetection.io, to the connection.",
+            )
+        # The key goes in a header, never in the URL, where it would end up in logs.
+        headers = {
+            "User-Agent": USER_AGENT,
+            "Accept": "application/json",
+            "Authorization": f"Bearer {self.api_key}",
+        }
         try:
             response = requests.request("GET", API_URL + address, headers=headers, timeout=TIMEOUT)
         except requests.exceptions.Timeout as error:
@@ -90,7 +96,7 @@ class VPNDetectionAPI:
         if not isinstance(data, dict):
             raise PluginException(preset=PluginException.Preset.INVALID_JSON, data=response.text)
         if data.get("cap_reached") is True:
-            # The basics leave out is_vpn and the keyed flags, which a workflow would read as false.
+            # The basics leave out is_vpn and the other covered flags, which a workflow would read as false.
             raise PluginException(
                 cause="VPNDetection answered with the basics only: the organization's quota is used.",
                 assistance="Check the plan's usage in your VPNDetection account.",
@@ -114,12 +120,12 @@ def _object(data: dict, key: str, fields: tuple) -> dict:
 def to_output(data: dict) -> dict:
     """The action's output from an API answer: the flags it holds, and each object without its empty fields."""
     output = {"ip": data.get("ip", "")}
-    for flag in KEYLESS_FLAGS:
+    for flag in CORE_FLAGS:
         output[flag] = data.get(flag) is True
-    for flag in KEYED_FLAGS:
+    for flag in COVERED_FLAGS:
         if isinstance(data.get(flag), bool):
             output[flag] = data[flag]
-    output["partial"] = not output["is_bogon"] and any(not isinstance(data.get(flag), bool) for flag in KEYED_FLAGS)
+    output["partial"] = not output["is_bogon"] and any(not isinstance(data.get(flag), bool) for flag in COVERED_FLAGS)
     for detection in DETECTIONS:
         if data.get(f"is_{detection}") is True and (details := _object(data, detection, DETECTION_FIELDS)):
             output[detection] = details

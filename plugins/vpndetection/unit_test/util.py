@@ -23,10 +23,10 @@ class MockResponse:
 
 class Util:
     @staticmethod
-    def default_connector(action: Action, api_key: str = "") -> Action:
+    def default_connector(action: Action, api_key: str = API_KEY) -> Action:
         connection = Connection()
         connection.logger = logging.getLogger("connection logger")
-        connection.connect({"api_key": {"secretKey": api_key}} if api_key else {})
+        connection.connect({"api_key": {"secretKey": api_key}})
         action.connection = connection
         action.logger = logging.getLogger("action logger")
         return action
@@ -42,17 +42,16 @@ class Util:
 
     @staticmethod
     def mock_request(method: str, url: str, headers: dict = None, timeout: int = None) -> MockResponse:
-        authorization = (headers or {}).get("Authorization")
-        if authorization is not None and authorization != f"Bearer {API_KEY}":
+        if (headers or {}).get("Authorization") != f"Bearer {API_KEY}":
             return MockResponse(401, text='{"error": "invalid API key"}')
         if url == "https://api.vpndetection.io/185.220.101.1":
-            return MockResponse(200, "lookup_keyless.json.resp")
+            return MockResponse(200, "lookup_partial.json.resp")
         if url == "https://api.vpndetection.io/185.220.101.2":
             return MockResponse(200, "lookup_capped.json.resp")
         if url == "https://api.vpndetection.io/185.220.101.3":
             return MockResponse(200, "lookup_basics.json.resp")
         if url == "https://api.vpndetection.io/188.42.45.201":
-            return MockResponse(200, "lookup_keyed.json.resp")
+            return MockResponse(200, "lookup_full.json.resp")
         if url == "https://api.vpndetection.io/10.0.0.1":
             return MockResponse(200, "lookup_bogon.json.resp")
         if url == "https://api.vpndetection.io/1.1.1.1":

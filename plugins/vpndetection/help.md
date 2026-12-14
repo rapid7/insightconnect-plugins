@@ -1,16 +1,15 @@
 # Description
 
-Check whether an IP address is a VPN, a privacy relay, a Tor node, a hosting or CDN address or a proxy with [VPNDetection](https://vpndetection.io), with its location, its ASN and, with a paid API key, the provider behind each detection
+Check whether an IP address is a VPN, a privacy relay, a Tor node, a hosting or CDN address or a proxy with [VPNDetection](https://vpndetection.io), with its location, its ASN and the provider behind each detection
 
 # Key Features
 
-* Check an IP address for privacy relay and Tor use, with its hostname, country and ASN. It works without an API key, unlimited
-* With a free API key, add VPN detection
-* With a paid API key, add hosting, CDN and residential, datacenter, mobile and public proxy detection, each with its provider, its confidence and the date last seen, the city, the organization and the abuse contact
+* Check an IP address for VPN, privacy relay and Tor use, with its hostname, location and ASN
+* Detect hosting, CDN and residential, datacenter, mobile and public proxy addresses, each with its provider, its confidence and the date last seen, plus the organization and the abuse contact
 
 # Requirements
 
-* None for the relay, Tor and anycast flags, the hostname, the country and the ASN. A free [VPNDetection API key](https://vpndetection.io/pricing) adds the VPN flag, and a paid one the hosting, CDN, proxy and service flags, the providers, the city, the organization and the abuse contact
+* A [VPNDetection API key](https://vpndetection.io)
 
 # Supported Product Versions
 
@@ -24,7 +23,7 @@ The connection configuration accepts the following parameters:
 
 |Name|Type|Default|Required|Description|Enum|Example|Placeholder|Tooltip|
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-|api_key|credential_secret_key|None|False|VPNDetection API key. Optional: without one the plugin answers the relay, Tor and anycast flags, the hostname, the country and the ASN, and a free key adds the VPN flag|None|9de5069c5afe602b2ea0a04b66beb2c0|None|None|
+|api_key|credential_secret_key|None|True|Your VPNDetection API key, from https://vpndetection.io|None|9de5069c5afe602b2ea0a04b66beb2c0|None|None|
 
 Example input:
 
@@ -62,35 +61,35 @@ Example input:
 
 |Name|Type|Required|Description|Example|
 | :--- | :--- | :--- | :--- | :--- |
-|abuse|abuse|False|The address's abuse contact (needs a paid API key)|None|
+|abuse|abuse|False|The address's abuse contact|None|
 |asn|asn|False|The autonomous system that announces the address|None|
 |cdn|detection|False|CDN detection: the provider, the confidence and the date the address was last seen as one|None|
-|company|company|False|The organization the address is registered to (needs a paid API key)|None|
+|company|company|False|The organization the address is registered to|None|
 |dcproxy|detection|False|Datacenter Proxy detection: the provider, the confidence and the date the address was last seen as one|None|
 |hosting|detection|False|Hosting detection: the provider, the confidence and the date the address was last seen as one|None|
 |hostname|string|False|The address's reverse DNS hostname|berlin01.tor-exit.artikel10.org|
 |ip|string|True|The address looked up|185.220.101.1|
 |is_anycast|boolean|True|Whether the address is announced from many locations (anycast)|False|
-|is_bittorrent|boolean|False|Whether the address was seen on BitTorrent (needs a paid API key)|False|
+|is_bittorrent|boolean|False|Whether the address was seen on BitTorrent|False|
 |is_bogon|boolean|True|Whether the address is private or reserved, so not routed on the internet|False|
-|is_carrier|boolean|False|Whether the address belongs to a mobile carrier (needs a paid API key)|False|
-|is_cdn|boolean|False|Whether the address belongs to a content delivery network (needs a paid API key)|False|
-|is_dcproxy|boolean|False|Whether the address is a datacenter proxy's exit (needs a paid API key)|False|
-|is_dns_resolver|boolean|False|Whether the address runs an open DNS resolver (needs a paid API key)|False|
-|is_hosting|boolean|False|Whether the address belongs to a hosting or cloud provider (needs a paid API key)|False|
-|is_mobproxy|boolean|False|Whether the address is a mobile proxy's exit (needs a paid API key)|False|
-|is_pubproxy|boolean|False|Whether the address runs an open public proxy (needs a paid API key)|False|
+|is_carrier|boolean|False|Whether the address belongs to a mobile carrier|False|
+|is_cdn|boolean|False|Whether the address belongs to a content delivery network|False|
+|is_dcproxy|boolean|False|Whether the address is a datacenter proxy's exit|False|
+|is_dns_resolver|boolean|False|Whether the address runs an open DNS resolver|False|
+|is_hosting|boolean|False|Whether the address belongs to a hosting or cloud provider|False|
+|is_mobproxy|boolean|False|Whether the address is a mobile proxy's exit|False|
+|is_pubproxy|boolean|False|Whether the address runs an open public proxy|False|
 |is_relay|boolean|True|Whether the address is a privacy relay's or web gateway's exit|False|
-|is_resproxy|boolean|False|Whether the address is a residential proxy's exit (needs a paid API key)|False|
-|is_satellite|boolean|False|Whether the address belongs to a satellite internet provider (needs a paid API key)|False|
-|is_smtp|boolean|False|Whether the address runs an SMTP server (needs a paid API key)|False|
-|is_ssh|boolean|False|Whether the address runs an SSH server (needs a paid API key)|False|
+|is_resproxy|boolean|False|Whether the address is a residential proxy's exit|False|
+|is_satellite|boolean|False|Whether the address belongs to a satellite internet provider|False|
+|is_smtp|boolean|False|Whether the address runs an SMTP server|False|
+|is_ssh|boolean|False|Whether the address runs an SSH server|False|
 |is_tor|boolean|True|Whether the address is a Tor node|True|
-|is_vpn|boolean|False|Whether the address is a VPN server's exit (needs an API key, a free one included)|False|
-|is_web|boolean|False|Whether the address runs a web server (needs a paid API key)|False|
-|location|location|False|Where the address is: the country without a paid API key, down to the city with one|None|
+|is_vpn|boolean|False|Whether the address is a VPN server's exit|False|
+|is_web|boolean|False|Whether the address runs a web server|False|
+|location|location|False|Where the address is, down to the city where the API key covers it|None|
 |mobproxy|detection|False|Mobile Proxy detection: the provider, the confidence and the date the address was last seen as one|None|
-|partial|boolean|True|True when the answer lacks a flag that needs an API key, as it does without a paid one. A missing flag then means unknown, not false|True|
+|partial|boolean|True|True when the answer leaves out a flag the API key doesn't cover. A missing flag then means unknown, not false|True|
 |pubproxy|detection|False|Public Proxy detection: the provider, the confidence and the date the address was last seen as one|None|
 |relay|detection|False|Relay detection: the provider, the confidence and the date the address was last seen as one|None|
 |resproxy|detection|False|Residential Proxy detection: the provider, the confidence and the date the address was last seen as one|None|
@@ -237,17 +236,17 @@ Example output:
 
 |Name|Type|Default|Required|Description|Example|
 | :--- | :--- | :--- | :--- | :--- | :--- |
-|Accuracy Radius|integer|None|False|How far off the coordinates may be, in kilometers (needs a paid API key)|10|
-|City|string|None|False|The city (needs a paid API key)|Berlin|
+|Accuracy Radius|integer|None|False|How far off the coordinates may be, in kilometers|10|
+|City|string|None|False|The city|Berlin|
 |Continent|string|None|False|The continent code|EU|
 |Continent Name|string|None|False|The continent's name|Europe|
 |Country|string|None|False|The ISO 3166-1 alpha-2 country code|DE|
 |Country Name|string|None|False|The country's name|Germany|
-|Latitude|float|None|False|The latitude (needs a paid API key)|52.52|
-|Longitude|float|None|False|The longitude (needs a paid API key)|13.405|
-|Postal Code|string|None|False|The postal code (needs a paid API key)|10115|
-|Region|string|None|False|The region (needs a paid API key)|Berlin|
-|Region Code|string|None|False|The ISO 3166-2 region code (needs a paid API key)|DE-BE|
+|Latitude|float|None|False|The latitude|52.52|
+|Longitude|float|None|False|The longitude|13.405|
+|Postal Code|string|None|False|The postal code|10115|
+|Region|string|None|False|The region|Berlin|
+|Region Code|string|None|False|The ISO 3166-2 region code|DE-BE|
 |Timezone|string|None|False|The IANA time zone|Europe/Berlin|
   
 **asn**
@@ -260,7 +259,7 @@ Example output:
 |Name|string|None|False|The autonomous system's name|Stiftung Erneuerbare Freiheit|
 |Prefix|string|None|False|The announced prefix that holds the address|185.220.101.0/24|
 |RPKI Status|string|None|False|The prefix's RPKI validation status|valid|
-|Type|string|None|False|The kind of network: hosting, isp, business, education or government (needs a paid API key)|hosting|
+|Type|string|None|False|The kind of network: hosting, isp, business, education or government|hosting|
   
 **company**
 
@@ -285,19 +284,20 @@ Example output:
 
 ## Troubleshooting
 
-* Without a paid API key, the `partial` output is `true` and the flags that need one are left out: a missing flag means unknown, not false. Without any key `is_vpn` can be left out too, and a free key keeps it
-* Once the organization's quota is used, VPNDetection answers only the basics, and the action fails rather than return them: check the plan's usage in your VPNDetection account
+* When the API key doesn't cover a flag, the answer leaves it out and the `partial` output is `true`: a missing flag means unknown, not false
+* Once the organization's quota is used, VPNDetection answers only the basics, and the action fails rather than return them: check the usage in your VPNDetection account
 * A private or reserved address answers `is_bogon` `true` and nothing else
 * An invalid API key fails the connection test with a 401 error: check the key in your VPNDetection account
 
 # Version History
 
+* 1.0.1 - Connection: Require an API key
 * 1.0.0 - Initial plugin - Actions: `Lookup IP Address`
 
 # Links
 
 * [VPNDetection](https://vpndetection.io)
-* [Terms of use, including keyless use](https://vpndetection.io/terms#no-key)
+* [Terms of use](https://vpndetection.io/terms)
 * [Privacy policy](https://vpndetection.io/privacy)
 
 ## References

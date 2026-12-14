@@ -83,7 +83,7 @@ class LookupIpOutput(insightconnect_plugin_runtime.Output):
     "abuse": {
       "$ref": "#/definitions/abuse",
       "title": "Abuse",
-      "description": "The address's abuse contact (needs a paid API key)",
+      "description": "The address's abuse contact",
       "order": 33
     },
     "asn": {
@@ -101,7 +101,7 @@ class LookupIpOutput(insightconnect_plugin_runtime.Output):
     "company": {
       "$ref": "#/definitions/company",
       "title": "Company",
-      "description": "The organization the address is registered to (needs a paid API key)",
+      "description": "The organization the address is registered to",
       "order": 32
     },
     "dcproxy": {
@@ -137,7 +137,7 @@ class LookupIpOutput(insightconnect_plugin_runtime.Output):
     "is_bittorrent": {
       "type": "boolean",
       "title": "Is BitTorrent",
-      "description": "Whether the address was seen on BitTorrent (needs a paid API key)",
+      "description": "Whether the address was seen on BitTorrent",
       "order": 19
     },
     "is_bogon": {
@@ -149,43 +149,43 @@ class LookupIpOutput(insightconnect_plugin_runtime.Output):
     "is_carrier": {
       "type": "boolean",
       "title": "Is Carrier",
-      "description": "Whether the address belongs to a mobile carrier (needs a paid API key)",
+      "description": "Whether the address belongs to a mobile carrier",
       "order": 13
     },
     "is_cdn": {
       "type": "boolean",
       "title": "Is CDN",
-      "description": "Whether the address belongs to a content delivery network (needs a paid API key)",
+      "description": "Whether the address belongs to a content delivery network",
       "order": 8
     },
     "is_dcproxy": {
       "type": "boolean",
       "title": "Is Datacenter Proxy",
-      "description": "Whether the address is a datacenter proxy's exit (needs a paid API key)",
+      "description": "Whether the address is a datacenter proxy's exit",
       "order": 10
     },
     "is_dns_resolver": {
       "type": "boolean",
       "title": "Is DNS Resolver",
-      "description": "Whether the address runs an open DNS resolver (needs a paid API key)",
+      "description": "Whether the address runs an open DNS resolver",
       "order": 18
     },
     "is_hosting": {
       "type": "boolean",
       "title": "Is Hosting",
-      "description": "Whether the address belongs to a hosting or cloud provider (needs a paid API key)",
+      "description": "Whether the address belongs to a hosting or cloud provider",
       "order": 7
     },
     "is_mobproxy": {
       "type": "boolean",
       "title": "Is Mobile Proxy",
-      "description": "Whether the address is a mobile proxy's exit (needs a paid API key)",
+      "description": "Whether the address is a mobile proxy's exit",
       "order": 11
     },
     "is_pubproxy": {
       "type": "boolean",
       "title": "Is Public Proxy",
-      "description": "Whether the address runs an open public proxy (needs a paid API key)",
+      "description": "Whether the address runs an open public proxy",
       "order": 12
     },
     "is_relay": {
@@ -197,25 +197,25 @@ class LookupIpOutput(insightconnect_plugin_runtime.Output):
     "is_resproxy": {
       "type": "boolean",
       "title": "Is Residential Proxy",
-      "description": "Whether the address is a residential proxy's exit (needs a paid API key)",
+      "description": "Whether the address is a residential proxy's exit",
       "order": 9
     },
     "is_satellite": {
       "type": "boolean",
       "title": "Is Satellite",
-      "description": "Whether the address belongs to a satellite internet provider (needs a paid API key)",
+      "description": "Whether the address belongs to a satellite internet provider",
       "order": 14
     },
     "is_smtp": {
       "type": "boolean",
       "title": "Is SMTP",
-      "description": "Whether the address runs an SMTP server (needs a paid API key)",
+      "description": "Whether the address runs an SMTP server",
       "order": 16
     },
     "is_ssh": {
       "type": "boolean",
       "title": "Is SSH",
-      "description": "Whether the address runs an SSH server (needs a paid API key)",
+      "description": "Whether the address runs an SSH server",
       "order": 15
     },
     "is_tor": {
@@ -227,19 +227,19 @@ class LookupIpOutput(insightconnect_plugin_runtime.Output):
     "is_vpn": {
       "type": "boolean",
       "title": "Is VPN",
-      "description": "Whether the address is a VPN server's exit (needs an API key, a free one included)",
+      "description": "Whether the address is a VPN server's exit",
       "order": 3
     },
     "is_web": {
       "type": "boolean",
       "title": "Is Web",
-      "description": "Whether the address runs a web server (needs a paid API key)",
+      "description": "Whether the address runs a web server",
       "order": 17
     },
     "location": {
       "$ref": "#/definitions/location",
       "title": "Location",
-      "description": "Where the address is: the country without a paid API key, down to the city with one",
+      "description": "Where the address is, down to the city where the API key covers it",
       "order": 29
     },
     "mobproxy": {
@@ -251,7 +251,7 @@ class LookupIpOutput(insightconnect_plugin_runtime.Output):
     "partial": {
       "type": "boolean",
       "title": "Partial",
-      "description": "True when the answer lacks a flag that needs an API key, as it does without a paid one. A missing flag then means unknown, not false",
+      "description": "True when the answer leaves out a flag the API key doesn't cover. A missing flag then means unknown, not false",
       "order": 34
     },
     "pubproxy": {
@@ -355,43 +355,43 @@ class LookupIpOutput(insightconnect_plugin_runtime.Output):
         "region": {
           "type": "string",
           "title": "Region",
-          "description": "The region (needs a paid API key)",
+          "description": "The region",
           "order": 5
         },
         "region_code": {
           "type": "string",
           "title": "Region Code",
-          "description": "The ISO 3166-2 region code (needs a paid API key)",
+          "description": "The ISO 3166-2 region code",
           "order": 6
         },
         "city": {
           "type": "string",
           "title": "City",
-          "description": "The city (needs a paid API key)",
+          "description": "The city",
           "order": 7
         },
         "postal_code": {
           "type": "string",
           "title": "Postal Code",
-          "description": "The postal code (needs a paid API key)",
+          "description": "The postal code",
           "order": 8
         },
         "latitude": {
           "type": "number",
           "title": "Latitude",
-          "description": "The latitude (needs a paid API key)",
+          "description": "The latitude",
           "order": 9
         },
         "longitude": {
           "type": "number",
           "title": "Longitude",
-          "description": "The longitude (needs a paid API key)",
+          "description": "The longitude",
           "order": 10
         },
         "accuracy_radius": {
           "type": "integer",
           "title": "Accuracy Radius",
-          "description": "How far off the coordinates may be, in kilometers (needs a paid API key)",
+          "description": "How far off the coordinates may be, in kilometers",
           "order": 11
         },
         "timezone": {
@@ -427,7 +427,7 @@ class LookupIpOutput(insightconnect_plugin_runtime.Output):
         "type": {
           "type": "string",
           "title": "Type",
-          "description": "The kind of network: hosting, isp, business, education or government (needs a paid API key)",
+          "description": "The kind of network: hosting, isp, business, education or government",
           "order": 4
         },
         "prefix": {
