@@ -187,7 +187,6 @@ class RequestHelper(object):
             url=f"{self.base_url}oauth_token.do",
             data=payload,
             timeout=30,
-            verify=self.ssl_verify,
         )
 
         if response.status_code != 200:
