@@ -1,7 +1,7 @@
 {
-	"spec": "6a50a57b7ff6d46c71c6aaa3ca361320",
-	"manifest": "c7fbc9359e54b4a5225662b018a36fcf",
-	"setup": "0a5ee1c4b052e2d5aacef1bc0acd50d0",
+	"spec": "fe660f5bb7cc93ba11864af2284d6d77",
+	"manifest": "2bd7970feb258c20dfca6ce266a46acc",
+	"setup": "9da8cc8d2a0a1b26b2fcd82c90530c83",
 	"schemas": [
 		{
 			"identifier": "check_agent_status/schema.py",
