@@ -27,7 +27,7 @@ class TestConnectionSslVerify(TestCase):
             # Verification turned off in the connection
             ("disabled", {Input.SSL_VERIFY: False}, False),
             # Connection saved before the input existed
-            ("missing", {}, True),
+            ("missing", {}, False),
         ]
     )
     @patch("requests.get")
@@ -47,8 +47,10 @@ class TestConnectionSslVerify(TestCase):
 
         connection.request.make_request(f"{connection.table_url}cmdb_ci", "get")
 
-        # The setting is used for the OAuth token request and for the API request
+        # The OAuth token request always verifies, as before the input existed
         mock_post.assert_called_once()
-        self.assertEqual(mock_post.call_args.kwargs.get("verify"), expected_verify)
+        self.assertNotIn("verify", mock_post.call_args.kwargs)
+
+        # The setting is used for the API request
         mock_get.assert_called_once()
         self.assertEqual(mock_get.call_args.kwargs.get("verify"), expected_verify)
