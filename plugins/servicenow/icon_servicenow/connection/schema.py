@@ -8,6 +8,7 @@ class Input:
     CLIENT_LOGIN = "client_login"
     CLIENT_SECRET = "client_secret"
     INSTANCE = "instance"
+    SSL_VERIFY = "ssl_verify"
     TIMEOUT = "timeout"
 
 
@@ -40,6 +41,13 @@ class ConnectionSchema(insightconnect_plugin_runtime.Input):
       "title": "ServiceNow Instance",
       "description": "The instance of ServiceNow from the URL, e.g. https://{instance}.service-now.com",
       "order": 1
+    },
+    "ssl_verify": {
+      "type": "boolean",
+      "title": "SSL Verify",
+      "description": "Whether to verify the SSL certificate of the ServiceNow instance",
+      "default": true,
+      "order": 6
     },
     "timeout": {
       "type": "integer",
