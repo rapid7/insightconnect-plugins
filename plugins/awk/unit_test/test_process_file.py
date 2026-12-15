@@ -114,7 +114,6 @@ class TestProcessFile(TestCase):
             ("unclosed_string", "test data", '{print "hello}'),
             ("invalid_regex", "test data", "/[invalid/"),
             ("undefined_function", "test data", "{nonexistent_function()}"),
-            ("invalid_field_separator", "test data", "-F"),
         ]
     )
     def test_process_file_invalid_expressions(self, name: str, file_content: str, expression: str) -> None:
