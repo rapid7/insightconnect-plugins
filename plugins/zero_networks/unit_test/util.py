@@ -13,7 +13,7 @@ from icon_zero_networks.connection.schema import Input
 BASE_URL = "https://portal.zeronetworks.com/api/v1"
 
 
-def mock_response(status_code: int, body=None, url: str = BASE_URL) -> requests.Response:
+def mock_response(status_code: int, body=None, url: str = BASE_URL, headers: dict = None) -> requests.Response:
     """Build a real requests.Response so the runtime's response handling is exercised as it is in production."""
     response = requests.Response()
     response.status_code = status_code
@@ -21,6 +21,7 @@ def mock_response(status_code: int, body=None, url: str = BASE_URL) -> requests.
     response.encoding = "utf-8"
     response.headers["Content-Type"] = "application/json"
     response._content = b"" if body is None else json.dumps(body).encode("utf-8")
+    response.headers.update(headers or {})
     return response
 
 
@@ -40,12 +41,12 @@ class Util:
         return default_connection, action
 
     @staticmethod
-    def mock_send(status_code: int, body=None):
+    def mock_send(status_code: int, body=None, headers: dict = None):
         """Build a requests.Session.send replacement that records the prepared request it was given."""
         sent = []
 
         def _send(_session, prepared_request, **kwargs):
             sent.append(prepared_request)
-            return mock_response(status_code, body, url=prepared_request.url)
+            return mock_response(status_code, body, url=prepared_request.url, headers=headers)
 
         return _send, sent

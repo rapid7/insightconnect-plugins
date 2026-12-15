@@ -40,8 +40,9 @@ class TestQuarantineAsset(TestCase):
 
         self.assertEqual(f"{BASE_URL}/assets/a:a:JF2xro6g/actions/quarantine", sent[0].url)
 
-    def test_quarantine_asset_accepts_an_empty_response_body(self):
-        send, _sent = Util.mock_send(200, None)
+    @parameterized.expand([("ok", 200), ("no_content", 204)])
+    def test_quarantine_asset_accepts_an_empty_response_body(self, _test_name, status_code):
+        send, _sent = Util.mock_send(status_code, None)
         with patch.object(requests.Session, "send", send):
             actual = self.action.run({Input.ASSET_ID: "a:a:JF2xro6g", Input.QUARANTINE: True})
 
@@ -86,6 +87,7 @@ class TestQuarantineAsset(TestCase):
             ("unauthorized", 401),
             ("not_found", 404),
             ("unprocessable_entity", 422),
+            ("too_many_requests", 429),
             ("bad_gateway", 502),
             ("gateway_timeout", 504),
         ]

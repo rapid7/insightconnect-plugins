@@ -65,6 +65,7 @@ class TestSearchAsset(TestCase):
             ("forbidden", 403),
             ("not_found", 404),
             ("unprocessable_entity", 422),
+            ("too_many_requests", 429),
             ("server_error", 500),
             ("bad_gateway", 502),
             ("gateway_timeout", 504),
@@ -88,3 +89,45 @@ class TestSearchAsset(TestCase):
                 self.action.run({Input.FQDN: "server.domain.local"})
 
         self.assertEqual("The Zero Networks API returned an unexpected response.", context.exception.cause)
+
+    @parameterized.expand([("ok", 200), ("no_content", 204)])
+    def test_search_asset_raises_on_an_empty_body(self, _test_name, status_code):
+        send, _sent = Util.mock_send(status_code, None)
+        with patch.object(requests.Session, "send", send):
+            with self.assertRaises(PluginException) as context:
+                self.action.run({Input.FQDN: "server.domain.local"})
+
+        self.assertEqual(PluginException.causes[PluginException.Preset.INVALID_JSON], context.exception.cause)
+
+    @parameterized.expand(
+        [
+            ("seconds", {"Retry-After": "30"}, "Try again after 30 seconds."),
+            (
+                "http_date",
+                {"Retry-After": "Tue, 15 Dec 2026 15:00:00 GMT"},
+                "Try again after Tue, 15 Dec 2026 15:00:00 GMT.",
+            ),
+            ("no_header", {}, "Try again after a short wait."),
+        ]
+    )
+    def test_search_asset_reports_the_rate_limit(self, _test_name, headers, expected_assistance_end):
+        send, _sent = Util.mock_send(429, {"error": "TooManyRequests"}, headers=headers)
+        with patch.object(requests.Session, "send", send):
+            with self.assertRaises(APIException) as context:
+                self.action.run({Input.FQDN: "server.domain.local"})
+
+        self.assertEqual(429, context.exception.status_code)
+        self.assertEqual("The Zero Networks API rate limit was exceeded.", context.exception.cause)
+        self.assertTrue(context.exception.assistance.endswith(expected_assistance_end))
+
+    def test_search_asset_logs_the_failed_request(self):
+        send, _sent = Util.mock_send(502, {"error": "BadGateway"})
+        with patch.object(requests.Session, "send", send):
+            with self.assertLogs("connection logger", level="ERROR") as logs:
+                with self.assertRaises(APIException):
+                    self.action.run({Input.FQDN: "server.domain.local"})
+
+        self.assertEqual(
+            [f"ERROR:connection logger:GET request to {BASE_URL}/assets/searchId failed. Status code: 502"],
+            logs.output,
+        )
