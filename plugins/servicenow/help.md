@@ -43,6 +43,7 @@ The connection configuration accepts the following parameters:
 |client_login|credential_username_password|None|False|The ServiceNow username and password for basic authentication API interaction|None|{"username":"user1", "password":"mypassword"}|None|None|
 |client_secret|credential_secret_key|None|False|Client secret for an application within your application registry|None|ad0bc2109c2642106907050c2ca6ef0c|None|None|
 |instance|string|None|True|The instance of ServiceNow from the URL, e.g. https://{instance}.service-now.com|None|instance|None|None|
+|ssl_verify|boolean|True|False|Whether to verify the SSL certificate of the ServiceNow instance|None|True|None|None|
 |timeout|integer|30|False|The interval in seconds before abandoning an attempt to access ServiceNow|None|30|None|None|
 
 Example input:
@@ -56,6 +57,7 @@ Example input:
   },
   "client_secret": "ad0bc2109c2642106907050c2ca6ef0c",
   "instance": "instance",
+  "ssl_verify": true,
   "timeout": 30
 }
 ```
@@ -1686,9 +1688,11 @@ Example output:
 ## Troubleshooting
 
 * When the `sys_journal_field` table returns no entries, Get Incident Comments and Work Notes reads the comments and work notes from the incident record instead. Entries read that way have an empty `sys_id` and `sys_tags`, their `sys_created_by` is the display name of the author rather than their user name, and their `sys_created_on` is written in the date format and time zone of the connected account rather than being the UTC value held in the journal. Entries are told apart by their headers, so text repeating a header line, such as a quoted earlier entry, can be returned as an entry of its own. If the connected account can read neither the journal table nor the incident, the action returns no entries and reports the reason in the log.
+* When the connection fails with a certificate error, the ServiceNow instance may use a certificate that it signed itself, or a proxy may replace the certificate. In that case set `SSL Verify` to false in the connection.
 
 # Version History
 
+* 8.2.0 - Added the `SSL Verify` connection input (defaults to true) | Updated SDK to the latest version (6.6.1)
 * 8.1.7 - Updated SDK to the latest version (6.6.1)
 * 8.1.6 - `Get Incident Comments and Work Notes`: Read comments and work notes from the incident record when the `sys_journal_field` table is not readable by the connected account | Added validation of the record identifiers and table names used to build request URLs | Updated SDK to the latest version (6.6.0)
 * 8.1.5 - Updated SDK to the latest version (6.5.1)
