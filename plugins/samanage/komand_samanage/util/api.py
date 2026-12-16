@@ -1,7 +1,3 @@
-import os
-import json
-import shutil
-from tempfile import mkdtemp
 from base64 import b64decode
 from requests import request, HTTPError
 import insightconnect_plugin_runtime
@@ -151,51 +147,22 @@ class SamanageAPI:
     def attach_file_to_incident(self, incident_id, attachment_bytes, attachment_name):
         self.logger.info(f"Attaching a file to an incident {incident_id}")
         try:
-            temp_dir = mkdtemp()
-            file_path = os.path.join(temp_dir, attachment_name)
-
-            with open(file_path, "w+b") as temp_file:
-                temp_file.write(b64decode(attachment_bytes))
-
-            # Use the --insecure option if ssl verification is false
-            if self.ssl_verify:
-                ssl_verify_option = ""
-            else:
-                ssl_verify_option = "--insecure"
-
-            curl_command = (
-                f'curl -H "X-Samanage-Authorization: Bearer {self.token}" '
-                '-F "file[attachable_type]=Incident" '
-                f'-F "file[attachable_id]={incident_id}" '
-                f'-F "file[attachment]=@{file_path}" '
-                '-H "Accept: application/vnd.samanage.v2.1+json" '
-                f'-H "Content-Type: multipart/form-data" {ssl_verify_option} '
-                f'-X POST "{self.api_url}attachments.json" '
-            )
-
-            result = insightconnect_plugin_runtime.helper.exec_command(curl_command)
-            shutil.rmtree(temp_dir)
-        except Exception as error:
+            attachment_content = b64decode(attachment_bytes)
+        except ValueError as error:
             raise PluginException(
-                cause=f"Failed creating a temporary file: {error}",
-                assistance="Check if a temporary file can be created",
+                cause="The attachment bytes are not valid base64.",
+                assistance="Provide the contents of the attachment as a base64 encoded string.",
+                data=error,
             )
 
-        if result["rcode"] != 0:
-            raise PluginException(
-                cause=f'Failure running curl command while attaching file: {result["stderr"]}',
-                assistance="Check if there are sufficient permissions for the curl command to run",
-            )
-
-        try:
-            attachment = json.loads(result["stdout"])
-            update_id_values_to_integers(attachment)
-            return attachment
-        except json.JSONDecodeError:
-            raise PluginException(
-                cause=f'Failure in return response while attaching file: {result["stdout"]}',
-                assistance="Check if there are sufficient permissions for file attachment",
-            )
+        response = self._call_api(
+            "POST",
+            "attachments",
+            data={"file[attachable_type]": "Incident", "file[attachable_id]": incident_id},
+            files={"file[attachment]": (attachment_name, attachment_content)},
+        )
+        update_id_values_to_integers(response)
+        return response
 
     def list_users(self):
         response = self._call_api("GET", "users")

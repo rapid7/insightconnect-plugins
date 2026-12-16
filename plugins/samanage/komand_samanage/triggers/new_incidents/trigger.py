@@ -4,6 +4,9 @@ from .schema import NewIncidentsInput, NewIncidentsOutput
 from insightconnect_plugin_runtime.exceptions import PluginException
 
 # Custom imports below
+from pathlib import Path
+
+from insightconnect_plugin_runtime.constants import CACHE_DIR
 
 
 class NewIncidents(insightconnect_plugin_runtime.Trigger):
@@ -17,12 +20,10 @@ class NewIncidents(insightconnect_plugin_runtime.Trigger):
 
     def run(self, params={}):
         frequency = params.get("frequency", 10)
-        cache_file_name = "cached_incidents_ids"
+        cache_file_path = Path(CACHE_DIR) / "cached_incidents_ids"
 
-        with insightconnect_plugin_runtime.helper.open_cachefile(cache_file_name) as cache_file:
-            self.logger.info("Found or created cache file: {}".format(cache_file_name))
-            cached_ids = {l.strip() for l in cache_file.readlines()}
-            self.logger.info("Cached IDs: {}".format(cached_ids))
+        cached_ids = set(cache_file_path.read_text().split()) if cache_file_path.exists() else set()
+        self.logger.info(f"Cached IDs: {cached_ids}")
 
         while True:
             try:
@@ -35,14 +36,14 @@ class NewIncidents(insightconnect_plugin_runtime.Trigger):
                     if incident_id not in cached_ids:
                         cached_ids.add(incident_id)
                         new_ids.add(incident_id)
-                        self.logger.info("New incident found: {}".format(incident_id))
+                        self.logger.info(f"New incident found: {incident_id}")
                         self.send({"incident": incident})
 
-                with insightconnect_plugin_runtime.helper.open_cachefile(cache_file_name, append=True) as cache_file:
+                with cache_file_path.open("a") as cache_file:
                     for incident_id in new_ids:
-                        self.logger.info("Writing incident {} to cache file".format(incident_id))
-                        cache_file.write(incident_id)
+                        self.logger.info(f"Writing incident {incident_id} to cache file")
+                        cache_file.write(f"{incident_id}\n")
 
                 time.sleep(frequency)
             except Exception as e:
-                raise PluginException("An error occurred while reading incidents: {}".format(e))
+                raise PluginException(f"An error occurred while reading incidents: {e}")
