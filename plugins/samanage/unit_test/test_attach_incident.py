@@ -1,43 +1,80 @@
-import sys
 import os
-import json
-import logging
+import sys
+from base64 import b64encode
 
 sys.path.append(os.path.abspath("../"))
 
 from unittest import TestCase
-from komand_samanage.connection.connection import Connection
+from unittest.mock import Mock, patch
+
+from insightconnect_plugin_runtime.exceptions import PluginException
+from jsonschema.validators import validate
 from komand_samanage.actions.attach_incident import AttachIncident
-from unit_test.util import Util, mock_request_200
-from unittest.mock import patch, Mock
 from parameterized import parameterized
+from requests import HTTPError
+from util import Util, mock_request_200
 
-
-att = {
-    "id": 27211951,
-    "content_type": "text/plain",
-    "size": 12,
-    "filename": "Hello.txt",
-    "url": "https://example.com",
-    "shared_attachment": False,
-    "attachable_id": 31851783,
-    "attachable_type": "Incident",
-    "attachment_type": "attachment",
-}
-test_attachment = {"rcode": 0, "stdout": json.dumps(att)}
+ATTACHMENT_CONTENT = b"hello"
 
 
 class TestAttachIncident(TestCase):
     def setUp(self) -> None:
         self.action = Util.default_connector(AttachIncident())
 
-    @patch("insightconnect_plugin_runtime.helper.exec_command", return_value=test_attachment)
-    @patch("shutil.rmtree")
-    def test_attach_incident(self, plugin_mock, rm_mock):
-        response = self.action.run(
-            {"incident_id": 2134, "attachment_bytes": "ABCD", "attachment_name": "Example attachment name"}
+    @parameterized.expand(
+        [
+            # Ordinary file name
+            ("plain_name", "Example attachment name"),
+            # File name with a directory
+            ("name_with_directory", "reports/summary.txt"),
+        ]
+    )
+    @patch("komand_samanage.util.api.request", side_effect=mock_request_200)
+    def test_attach_incident(self, _name: str, attachment_name: str, mock_request: Mock) -> None:
+        result = self.action.run(
+            {
+                "incident_id": 2134,
+                "attachment_bytes": b64encode(ATTACHMENT_CONTENT).decode(),
+                "attachment_name": attachment_name,
+            }
         )
-        plugin_mock.assert_called()
-        rm_mock.assert_called()
-        expected = {"attachment": att}
-        self.assertEqual(response, expected)
+        validate(result, self.action.output.schema)
+        self.assertEqual(result.get("attachment", {}).get("filename"), "Hello.txt")
+        self.assertEqual(result.get("attachment", {}).get("attachable_id"), 31851783)
+
+        # The name is only the file name of the upload and the content is sent from memory
+        mock_request.assert_called_once()
+        args, kwargs = mock_request.call_args
+        self.assertEqual(args, ("POST", "https://api.samanage.com/attachments.json"))
+        self.assertEqual(kwargs.get("data"), {"file[attachable_type]": "Incident", "file[attachable_id]": 2134})
+        self.assertEqual(kwargs.get("files"), {"file[attachment]": (attachment_name, ATTACHMENT_CONTENT)})
+        self.assertTrue(kwargs.get("verify"))
+
+    @patch("komand_samanage.util.api.request")
+    def test_attach_incident_error(self, mock_request: Mock) -> None:
+        # Return the same error response for each call
+        mock_request.return_value = Mock(status_code=500, content=b"error")
+        mock_request.return_value.raise_for_status.side_effect = HTTPError()
+
+        # This should fail with a PluginException
+        with self.assertRaises(PluginException) as context:
+            self.action.run(
+                {
+                    "incident_id": 2134,
+                    "attachment_bytes": b64encode(ATTACHMENT_CONTENT).decode(),
+                    "attachment_name": "a",
+                }
+            )
+
+        # Verify the exception data
+        self.assertEqual(context.exception.cause, "API returned an error: 500 b'error'")
+
+    @patch("komand_samanage.util.api.request")
+    def test_attach_incident_invalid_base64(self, mock_request: Mock) -> None:
+        # This should fail with a PluginException
+        with self.assertRaises(PluginException) as context:
+            self.action.run({"incident_id": 2134, "attachment_bytes": "abc", "attachment_name": "a"})
+
+        # Verify the exception data and that nothing was uploaded
+        self.assertEqual(context.exception.cause, "The attachment bytes are not valid base64.")
+        mock_request.assert_not_called()
