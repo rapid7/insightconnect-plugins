@@ -13,7 +13,7 @@ from icon_zero_networks.actions.search_asset import SearchAsset
 from icon_zero_networks.actions.search_asset.schema import Input, Output
 from insightconnect_plugin_runtime.exceptions import APIException, PluginException
 
-from util import BASE_URL, Util
+from util import BASE_URL, Util, mock_response
 
 
 class TestSearchAsset(TestCase):
@@ -43,6 +43,7 @@ class TestSearchAsset(TestCase):
             ("empty_object", 200, {}),
             ("null_asset_id", 200, {"assetId": None}),
             ("empty_asset_id", 200, {"assetId": ""}),
+            ("asset_not_found", 404, {"error": "not found", "message": ""}),
         ]
     )
     def test_search_asset_reports_not_found(self, _test_name, status_code, body):
@@ -130,4 +131,46 @@ class TestSearchAsset(TestCase):
         self.assertEqual(
             [f"ERROR:connection logger:GET request to {BASE_URL}/assets/searchId failed. Status code: 502"],
             logs.output,
+        )
+
+    @parameterized.expand(
+        [
+            ("unknown_route", {"error": "no such api"}),
+            ("other_error", {"error": "NotFound", "message": "asset not found"}),
+            ("empty_body", None),
+            ("list_body", ["not found"]),
+        ]
+    )
+    def test_search_asset_raises_on_any_other_404(self, _test_name, body):
+        send, _sent = Util.mock_send(404, body)
+        with patch.object(requests.Session, "send", send):
+            with self.assertRaises(APIException) as context:
+                self.action.run({Input.FQDN: "server.domain.local"})
+
+        self.assertEqual(404, context.exception.status_code)
+        self.assertEqual(
+            f"The Zero Networks API returned no resource at {BASE_URL}/assets/searchId.", context.exception.cause
+        )
+
+    def test_search_asset_raises_on_a_404_that_is_not_json(self):
+        def send(_session, prepared_request, **kwargs):
+            response = mock_response(404, None, url=prepared_request.url)
+            response.headers["Content-Type"] = "text/html"
+            response._content = b"<html><body>Not Found</body></html>"
+            return response
+
+        with patch.object(requests.Session, "send", send):
+            with self.assertRaises(APIException) as context:
+                self.action.run({Input.FQDN: "server.domain.local"})
+
+        self.assertEqual(404, context.exception.status_code)
+
+    def test_search_asset_does_not_log_an_error_for_a_miss(self):
+        send, _sent = Util.mock_send(404, {"error": "not found", "message": ""})
+        with patch.object(requests.Session, "send", send):
+            with self.assertLogs("connection logger", level="INFO") as logs:
+                self.action.run({Input.FQDN: "missing.domain.local"})
+
+        self.assertEqual(
+            ["INFO:connection logger:Zero Networks found no asset for FQDN missing.domain.local"], logs.output
         )

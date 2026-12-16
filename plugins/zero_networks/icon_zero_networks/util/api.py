@@ -1,5 +1,5 @@
 import logging
-from typing import Any, Dict, Optional
+from typing import Any, Callable, Dict, Optional
 from urllib.parse import quote
 
 from insightconnect_plugin_runtime.exceptions import (
@@ -37,12 +37,27 @@ class ZeroNetworksAPI:
         """
         Look up an asset ID by fully qualified domain name.
 
-        Zero Networks answers with ``200`` and an object that has no ``assetId`` when nothing matches,
-        so that is the only answer treated as "not found". Any error status, ``404`` included, is raised:
-        a ``404`` here more likely means a wrong URL in the connection than a missing asset.
+        Zero Networks answers an unknown FQDN with ``404`` and ``{"error": "not found", "message": ""}``.
+        Only that answer, or a ``200`` without an ``assetId``, is treated as "not found". Any other ``404``,
+        such as ``{"error": "no such api"}`` for a wrong URL path, is raised like every other error status,
+        so a misconfigured connection cannot be mistaken for a missing asset.
         """
-        response = self._call("GET", "/assets/searchId", params={"fqdn": fqdn})
+        response = self._call("GET", "/assets/searchId", params={"fqdn": fqdn}, is_miss=self._is_asset_not_found)
+        if response is None:
+            self.logger.info(f"Zero Networks found no asset for FQDN {fqdn}")
+            return None
         return response.get("assetId") or None
+
+    @staticmethod
+    def _is_asset_not_found(response: Response) -> bool:
+        """Whether a response is the 404 Zero Networks sends when no asset matches, not some other 404."""
+        if response.status_code != HTTPStatusCodes.NOT_FOUND:
+            return False
+        try:
+            body = response.json()
+        except ValueError:
+            return False
+        return isinstance(body, dict) and body.get("error") == "not found"
 
     def set_asset_quarantine(self, asset_id: str, quarantine: bool) -> None:
         """Enable or disable quarantine for an asset. The API replies with an empty object or no body at all."""
@@ -61,7 +76,13 @@ class ZeroNetworksAPI:
         params: Dict[str, Any] = None,
         json_data: Dict[str, Any] = None,
         allow_empty_body: bool = False,
-    ) -> Dict[str, Any]:
+        is_miss: Optional[Callable[[Response], bool]] = None,
+    ) -> Optional[Dict[str, Any]]:
+        """
+        Send a request and return its decoded JSON object.
+
+        Returns None instead of raising when ``is_miss`` recognises the response as an expected "nothing found".
+        """
         url = f"{self.url}{endpoint}"
         request = Request(
             method=method,
@@ -76,6 +97,8 @@ class ZeroNetworksAPI:
             timeout=self.DEFAULT_TIMEOUT,
             allowed_status_codes=self.ERROR_STATUS_CODES,
         )
+        if is_miss and is_miss(response):
+            return None
         self._raise_for_status(response, method, url)
 
         if not response.content and allow_empty_body:

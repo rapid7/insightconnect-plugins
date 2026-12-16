@@ -101,3 +101,11 @@ class TestQuarantineAsset(TestCase):
         self.assertEqual(status_code, context.exception.status_code)
         self.assertIn('"message": "failed"', context.exception.data)
         self.assertNotEqual("Something unexpected occurred.", context.exception.cause)
+
+    def test_quarantine_asset_does_not_treat_a_not_found_404_as_success(self):
+        send, _sent = Util.mock_send(404, {"error": "not found", "message": ""})
+        with patch.object(requests.Session, "send", send):
+            with self.assertRaises(APIException) as context:
+                self.action.run({Input.ASSET_ID: "a:a:JF2xro6g", Input.QUARANTINE: True})
+
+        self.assertEqual(404, context.exception.status_code)
