@@ -57,17 +57,13 @@ class TestLookupIp(TestCase):
         self.assertTrue(actual["is_tor"])
         validate(actual, action.output.schema)
 
-    def test_capped_answer_fails(self, mock_request: Mock) -> None:
-        # Past the organization's quota, the basics leave out is_vpn, which must not read as false.
-        with self.assertRaises(PluginException) as context:
-            Util.default_connector(LookupIp()).run({"address": "185.220.101.2"})
-        self.assertIn("quota is used", context.exception.cause)
-
     @parameterized.expand(
         [
             ["invalid_address", API_KEY, "not-an-ip", "'not-an-ip' is not a valid IP address."],
             ["invalid_key", "wrong-key", "185.220.101.1", PluginException.causes[PluginException.Preset.API_KEY]],
             ["rate_limited", API_KEY, "198.51.100.7", PluginException.causes[PluginException.Preset.RATE_LIMIT]],
+            ["quota_used", API_KEY, "198.51.100.6", "The organization's VPNDetection quota is used until it resets."],
+            ["scope_id", API_KEY, "fe80::1%a?b=c#d", "'fe80::1%a?b=c#d' is not a valid IP address."],
             ["server_error", API_KEY, "198.51.100.8", PluginException.causes[PluginException.Preset.SERVER_ERROR]],
             ["not_json", API_KEY, "198.51.100.9", PluginException.causes[PluginException.Preset.INVALID_JSON]],
         ]

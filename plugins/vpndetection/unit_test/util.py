@@ -13,9 +13,10 @@ API_KEY = "9de5069c5afe602b2ea0a04b66beb2c0"
 
 
 class MockResponse:
-    def __init__(self, status_code: int, filename: str = None, text: str = ""):
+    def __init__(self, status_code: int, filename: str = None, text: str = "", headers: dict = None):
         self.status_code = status_code
         self.text = Util.read_file_to_string(f"responses/{filename}") if filename else text
+        self.headers = headers or {}
 
     def json(self):
         return json.loads(self.text)
@@ -46,8 +47,6 @@ class Util:
             return MockResponse(401, text='{"error": "invalid API key"}')
         if url == "https://api.vpndetection.io/185.220.101.1":
             return MockResponse(200, "lookup_partial.json.resp")
-        if url == "https://api.vpndetection.io/185.220.101.2":
-            return MockResponse(200, "lookup_capped.json.resp")
         if url == "https://api.vpndetection.io/185.220.101.3":
             return MockResponse(200, "lookup_basics.json.resp")
         if url == "https://api.vpndetection.io/188.42.45.201":
@@ -57,7 +56,9 @@ class Util:
         if url == "https://api.vpndetection.io/1.1.1.1":
             return MockResponse(200, "lookup_bogon.json.resp")
         if url == "https://api.vpndetection.io/198.51.100.7":
-            return MockResponse(429, text='{"error": "rate limit exceeded"}')
+            return MockResponse(429, text='{"error": "rate limit exceeded"}', headers={"Retry-After": "2"})
+        if url == "https://api.vpndetection.io/198.51.100.6":
+            return MockResponse(429, text='{"error": "quota used"}')
         if url == "https://api.vpndetection.io/198.51.100.8":
             return MockResponse(503, text="Service Unavailable")
         if url == "https://api.vpndetection.io/198.51.100.9":

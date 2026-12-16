@@ -46,24 +46,31 @@ COMPANY_FIELDS = ("name", "domain", "type", "country")
 ABUSE_FIELDS = ("email", "name", "phone", "address", "country", "network")
 
 
+# The refusals the SDK has a preset for, by the status the API answers them with.
+STATUS_PRESETS = {
+    400: PluginException.Preset.BAD_REQUEST,
+    401: PluginException.Preset.API_KEY,
+    403: PluginException.Preset.UNAUTHORIZED,
+}
+
+
 class VPNDetectionAPI:
     def __init__(self, api_key: str, logger):
         self.api_key = (api_key or "").strip()
         self.logger = logger
 
     def lookup(self, address: str) -> dict:
-        try:
-            address = str(ipaddress.ip_address(str(address).strip()))
-        except ValueError:
-            raise PluginException(
-                cause=f"'{address}' is not a valid IP address.",
-                assistance="Provide an IPv4 or IPv6 address, such as 185.220.101.1.",
-            )
+        address = parse_address(address)
         if not self.api_key:
             raise PluginException(
                 cause="No VPNDetection API key is set.",
                 assistance="Add your API key, from https://vpndetection.io, to the connection.",
             )
+        response = self._get(address)
+        raise_for_status(response)
+        return to_output(parse_json(response))
+
+    def _get(self, address: str):
         # The key goes in a header, never in the URL, where it would end up in logs.
         headers = {
             "User-Agent": USER_AGENT,
@@ -71,38 +78,55 @@ class VPNDetectionAPI:
             "Authorization": f"Bearer {self.api_key}",
         }
         try:
-            response = requests.request("GET", API_URL + address, headers=headers, timeout=TIMEOUT)
+            return requests.request("GET", API_URL + address, headers=headers, timeout=TIMEOUT)
         except requests.exceptions.Timeout as error:
             raise PluginException(preset=PluginException.Preset.TIMEOUT, data=error)
         except requests.exceptions.RequestException as error:
             raise PluginException(preset=PluginException.Preset.CONNECTION_ERROR, data=error)
 
-        if response.status_code == 401:
-            raise PluginException(preset=PluginException.Preset.API_KEY, data=response.text)
-        if response.status_code == 403:
-            raise PluginException(preset=PluginException.Preset.UNAUTHORIZED, data=response.text)
-        if response.status_code == 429:
+
+def parse_address(address: str) -> str:
+    """The address as the API path takes it. A scope ID is refused: what follows its % would reach the URL."""
+    text = str(address).strip()
+    try:
+        if "%" in text:
+            raise ValueError(text)
+        return str(ipaddress.ip_address(text))
+    except ValueError:
+        raise PluginException(
+            cause=f"'{address}' is not a valid IP address.",
+            assistance="Provide an IPv4 or IPv6 address, such as 185.220.101.1.",
+        )
+
+
+def raise_for_status(response) -> None:
+    status = response.status_code
+    if status == 200:
+        return
+    if status == 429:
+        # With Retry-After it is a burst, retried after the wait; without, the organization's quota is used until it
+        # resets, which spacing out requests won't change.
+        if response.headers.get("Retry-After"):
             raise PluginException(preset=PluginException.Preset.RATE_LIMIT, data=response.text)
-        if response.status_code == 400:
-            raise PluginException(preset=PluginException.Preset.BAD_REQUEST, data=response.text)
-        if response.status_code >= 500:
-            raise PluginException(preset=PluginException.Preset.SERVER_ERROR, data=response.text)
-        if response.status_code != 200:
-            raise PluginException(preset=PluginException.Preset.UNKNOWN, data=response.text)
-        try:
-            data = response.json()
-        except ValueError as error:
-            raise PluginException(preset=PluginException.Preset.INVALID_JSON, data=error)
-        if not isinstance(data, dict):
-            raise PluginException(preset=PluginException.Preset.INVALID_JSON, data=response.text)
-        if data.get("cap_reached") is True:
-            # The basics leave out is_vpn and the other covered flags, which a workflow would read as false.
-            raise PluginException(
-                cause="VPNDetection answered with the basics only: the organization's quota is used.",
-                assistance="Check the plan's usage in your VPNDetection account.",
-                data=response.text,
-            )
-        return to_output(data)
+        raise PluginException(
+            cause="The organization's VPNDetection quota is used until it resets.",
+            assistance="Check the usage in your VPNDetection account, or wait for the quota to reset.",
+            data=response.text,
+        )
+    if status in STATUS_PRESETS:
+        raise PluginException(preset=STATUS_PRESETS[status], data=response.text)
+    preset = PluginException.Preset.SERVER_ERROR if status >= 500 else PluginException.Preset.UNKNOWN
+    raise PluginException(preset=preset, data=response.text)
+
+
+def parse_json(response) -> dict:
+    try:
+        data = response.json()
+    except ValueError as error:
+        raise PluginException(preset=PluginException.Preset.INVALID_JSON, data=error)
+    if not isinstance(data, dict):
+        raise PluginException(preset=PluginException.Preset.INVALID_JSON, data=response.text)
+    return data
 
 
 def _value(value):
