@@ -35,10 +35,22 @@ VERSION_EXTRA_FIELDS = (
 
 
 def path_segment(value, lowercase: bool = False) -> str:
-    """URL-encode one path segment such as a product slug or version."""
+    """
+    URL-encode one path segment such as a product slug or version.
+
+    A slash is encoded, so it stays inside the segment. "." and ".." are refused:
+    encoding leaves dots as they are, and the HTTP client would fold a dot segment
+    away and call a different route (".." as a product reads /v1/). An empty value
+    is returned empty for the action to refuse with its own message.
+    """
     text = str(value if value is not None else "").strip()
     if lowercase:
         text = text.lower()
+    if text in (".", ".."):
+        raise PluginException(
+            cause=f'"{text}" is not a valid product or version.',
+            assistance='Provide a product slug such as "nodejs" and a version such as "20".',
+        )
     return quote(text, safe="")
 
 
@@ -46,9 +58,10 @@ def request_json(connection, method: str, path: str, json_body=None):
     """
     Call the endoflife.ai API and return (status_code, parsed JSON).
 
-    Network failures, non-JSON bodies, rate limits and server errors raise
-    PluginException. 4xx answers that carry an "error" field are returned to the
-    caller, which decides whether they mean "not found" or a real failure.
+    Network failures, rate limits, server errors and any status other than 2xx
+    or 404 raise PluginException, decided by the status code before the body is
+    read, so a non-JSON error page (from a proxy, say) keeps its status code.
+    A 404 is returned to the caller with its JSON body, which names the reason.
     """
     url = f"{connection.base}{path}"
     try:
@@ -58,37 +71,54 @@ def request_json(connection, method: str, path: str, json_body=None):
     except requests.exceptions.RequestException as error:
         raise PluginException(preset=PluginException.Preset.CONNECTION_ERROR, data=str(error))
 
-    if response.status_code == 401 or response.status_code == 403:
+    status_code = response.status_code
+    if status_code == 401 or status_code == 403:
         raise PluginException(preset=PluginException.Preset.API_KEY, data=response.text)
-    if response.status_code == 429:
+    if status_code == 429:
         raise PluginException(preset=PluginException.Preset.RATE_LIMIT, data=response.text)
-    if response.status_code >= 500:
+    if status_code >= 500:
         raise PluginException(preset=PluginException.Preset.SERVER_ERROR, data=response.text)
+    if status_code != 404 and not 200 <= status_code < 300:
+        raise PluginException(
+            cause="Received an unexpected response from endoflife.ai.",
+            assistance=f"Status code was {status_code}.",
+            data=response.text,
+        )
 
     try:
         json_ = response.json()
     except json.decoder.JSONDecodeError:
+        if status_code == 404:
+            raise PluginException(
+                cause="Received an unexpected response from endoflife.ai.",
+                assistance="Status code was 404 and the body was not JSON. Verify the URL in the connection.",
+                data=response.text,
+            )
         raise PluginException(preset=PluginException.Preset.INVALID_JSON, data=response.text)
-
-    if response.status_code == 404:
-        return 404, json_
-    if response.status_code not in range(200, 299):
-        raise PluginException(
-            cause="Received an unexpected response from endoflife.ai.",
-            assistance=f"Status code was {response.status_code}.",
-            data=response.text,
-        )
-    return response.status_code, json_
+    return status_code, json_
 
 
 def error_message(json_) -> str:
-    """The API's own explanation from an error body, with slug suggestions when offered."""
+    """
+    The API's own explanation from an error body or a batch item that did not resolve.
+
+    The same fields appear on a single-lookup 404 and on a batch item: "error", then
+    "reason" (why a version was refused on purpose), "candidates" (the cycles of a
+    version line split into several, or the models a name matches) and "did_you_mean"
+    (the closest tracked slugs for an unknown product).
+    """
     if not isinstance(json_, dict):
         return "Not found"
     message = str(json_.get("error") or "Not found")
-    suggestions = json_.get("suggestions") or json_.get("did_you_mean")
-    if isinstance(suggestions, list) and suggestions:
-        message = f"{message}. Did you mean: {', '.join(str(s) for s in suggestions)}"
+    reason = json_.get("reason")
+    if reason and str(reason) != message:
+        message = f"{message}: {reason}"
+    candidates = json_.get("candidates")
+    if isinstance(candidates, list) and candidates:
+        message = f"{message}. Candidates: {', '.join(str(c) for c in candidates)}"
+    did_you_mean = json_.get("did_you_mean")
+    if isinstance(did_you_mean, list) and did_you_mean:
+        message = f"{message}. Did you mean: {', '.join(str(s) for s in did_you_mean)}"
     return message
 
 

@@ -71,7 +71,7 @@ class GetVersionStatusOutput(insightconnect_plugin_runtime.Output):
     "band": {
       "type": "string",
       "title": "Band",
-      "description": "Risk band of the score, one of Low, Moderate, High or Critical",
+      "description": "Risk band of the score, one of Low, Medium, High or Critical",
       "order": 10
     },
     "cisa_kev_exposure": {

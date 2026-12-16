@@ -7,7 +7,7 @@ from sys import argv
 Name = "endoflife.ai"
 Vendor = "endoflife_ai"
 Version = "1.0.0"
-Description = "[endoflife.ai](https://endoflife.ai) provides end-of-life dates, support status and EOL Risk Scores for 700+ software products. This plugin uses the [endoflife.ai API](https://endoflife.ai/api) to enrich assets, findings and tickets with lifecycle data for triage"
+Description = "[endoflife.ai](https://endoflife.ai) provides end-of-life dates, support status and EOL Risk Scores for 800+ software products. This plugin uses the [endoflife.ai API](https://endoflife.ai/api) to enrich assets, findings and tickets with lifecycle data for triage"
 
 
 def main():
@@ -35,11 +35,11 @@ def main():
                 connection=connection.Connection()
             )
             self.add_action(actions.GetVersionStatus())
-
+        
             self.add_action(actions.GetProduct())
-
+        
             self.add_action(actions.CheckBatch())
-
+        
 
     """Run plugin"""
     cli = insightconnect_plugin_runtime.CLI(ICONEndoflifeAi())

@@ -38,6 +38,19 @@ class TestGetProduct(TestCase):
         self.assertEqual({Output.FOUND: False, Output.MESSAGE: 'Product "not-a-product" not found'}, results)
         self.action.output.validate(results)
 
+    @mock.patch("requests.request", side_effect=mocked_requests_request)
+    def test_get_product_unknown_slug_suggests_slugs(self, mock_request):
+        results = self.action.run({Input.PRODUCT: "nodjs"})
+        expected = {Output.FOUND: False, Output.MESSAGE: 'Product "nodjs" not found. Did you mean: nodejs'}
+        self.assertEqual(expected, results)
+        self.action.output.validate(results)
+
+    @mock.patch("requests.request", side_effect=mocked_requests_request)
+    def test_get_product_refuses_dot_segment(self, mock_request):
+        with self.assertRaises(PluginException):
+            self.action.run({Input.PRODUCT: ".."})
+        mock_request.assert_not_called()
+
     def test_get_product_requires_product(self):
         with self.assertRaises(PluginException):
             self.action.run({Input.PRODUCT: ""})

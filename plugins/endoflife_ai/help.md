@@ -1,6 +1,6 @@
 # Description
 
-[endoflife.ai](https://endoflife.ai) provides end-of-life dates, support status and EOL Risk Scores for 700+ software products. This plugin uses the [endoflife.ai API](https://endoflife.ai/api) to enrich assets, findings and tickets with lifecycle data for triage
+[endoflife.ai](https://endoflife.ai) provides end-of-life dates, support status and EOL Risk Scores for 800+ software products. This plugin uses the [endoflife.ai API](https://endoflife.ai/api) to enrich assets, findings and tickets with lifecycle data for triage
 
 # Key Features
 
@@ -36,10 +36,6 @@ Example input:
 }
 ```
 
-The connection test calls `GET /v1` on the configured URL with the stored key. It confirms the URL answers like the endoflife.ai API and that the API recognises the key; a missing or unrecognised key fails the test.
-
-Only the product slug and version are sent to api.endoflife.ai. No asset names, hostnames or other data leave InsightConnect.
-
 ## Technical Details
 
 ### Actions
@@ -47,7 +43,7 @@ Only the product slug and version are sent to api.endoflife.ai. No asset names, 
 
 #### Check Batch
 
-This action is used to check a list of product and version pairs and return one result per pair. Items are sent to `POST /v1/batch` in chunks of five, which every tier of the API accepts, so long lists work with a free key. Unknown pairs come back with `found` set to `false` rather than failing the action.
+This action is used to check a list of product and version pairs and return one result per pair
 
 ##### Input
 
@@ -79,13 +75,13 @@ Example input:
 |count|integer|True|Number of results|2|
 |eol_count|integer|True|Number of found pairs whose status is eol|2|
 |found_count|integer|True|Number of pairs that were found|2|
-|results|[]batch_result|True|One result per input pair, in input order|[{"product": "nodejs", "version": "20", "found": true, "status": "eol", "eol_date": "2026-04-30", "days_past_eol": 145, "score": 60, "band": "High", "grade": "C", "cisa_kev_exposure": 0, "extended_support_available": true, "eol_date_source": "vendor-fetched", "eol_date_confidence": "high", "product_url": "https://endoflife.ai/nodejs"}]|
+|results|[]batch_result|True|One result per input pair, in input order|[{"product": "nodejs", "version": "20", "found": True, "status": "eol", "eol_date": "2026-04-30", "days_past_eol": 145, "score": 60, "band": "High", "grade": "C", "cisa_kev_exposure": 0, "extended_support_available": True, "eol_date_source": "vendor-fetched", "eol_date_confidence": "high", "product_url": "https://endoflife.ai/nodejs"}]|
   
 Example output:
 
 ```
 {
-  "count": 3,
+  "count": 2,
   "eol_count": 2,
   "found_count": 2,
   "results": [
@@ -104,28 +100,6 @@ Example output:
       "score": 60,
       "status": "eol",
       "version": "20"
-    },
-    {
-      "band": "High",
-      "cisa_kev_exposure": 0,
-      "days_past_eol": 313,
-      "eol_date": "2025-11-13",
-      "eol_date_confidence": "high",
-      "eol_date_source": "vendor-fetched",
-      "extended_support_available": true,
-      "found": true,
-      "grade": "C",
-      "product": "postgresql",
-      "product_url": "https://endoflife.ai/postgresql",
-      "score": 60,
-      "status": "eol",
-      "version": "13"
-    },
-    {
-      "found": false,
-      "message": "Version not found",
-      "product": "nodejs",
-      "version": "99"
     }
   ]
 }
@@ -158,16 +132,17 @@ Example input:
 |product|string|False|Product slug|nodejs|
 |product_url|string|False|Link to the product page on endoflife.ai|https://endoflife.ai/nodejs|
 |version_count|integer|False|Number of tracked versions|20|
-|versions|[]version|False|Tracked versions with their dates, status and score|[{"version": "20", "status": "eol", "eol_date": "2026-04-30", "release_date": "2023-04-18", "latest_release": "20.20.2", "days_past_eol": 145, "score": 60, "band": "High", "grade": "C", "cisa_kev_exposure": 0, "extended_support_available": true, "eol_date_source": "vendor-fetched", "eol_date_confidence": "high", "score_card_url": "https://endoflife.ai/score/nodejs/20"}]|
+|versions|[]version|False|Tracked versions with their dates, status and score|[{"version": "20", "status": "eol", "eol_date": "2026-04-30", "release_date": "2023-04-18", "latest_release": "20.20.2", "days_past_eol": 145, "score": 60, "band": "High", "grade": "C", "cisa_kev_exposure": 0, "extended_support_available": True, "eol_date_source": "vendor-fetched", "eol_date_confidence": "high", "score_card_url": "https://endoflife.ai/score/nodejs/20"}]|
   
 Example output:
 
 ```
 {
   "found": true,
+  "message": "Product \"not-a-product\" not found",
   "product": "nodejs",
   "product_url": "https://endoflife.ai/nodejs",
-  "version_count": 1,
+  "version_count": 20,
   "versions": [
     {
       "band": "High",
@@ -191,7 +166,7 @@ Example output:
 
 #### Get Version Status
 
-This action is used to get the support status, end-of-life date and EOL Risk Score of one product version. When the product or version is not tracked the action succeeds with `found` set to `false` and the API's explanation in `message`, so a workflow can branch on it.
+This action is used to get the support status, end-of-life date and EOL Risk Score of one product version
 
 ##### Input
 
@@ -205,7 +180,7 @@ Example input:
 ```
 {
   "product": "nodejs",
-  "version": "20"
+  "version": 20
 }
 ```
 
@@ -213,7 +188,7 @@ Example input:
 
 |Name|Type|Required|Description|Example|
 | :--- | :--- | :--- | :--- | :--- |
-|band|string|False|Risk band of the score, one of Low, Moderate, High or Critical|High|
+|band|string|False|Risk band of the score, one of Low, Medium, High or Critical|High|
 |cisa_kev_exposure|integer|False|Score factor for the product's presence in the CISA Known Exploited Vulnerabilities catalog|0|
 |days_past_eol|integer|False|Days since the end-of-life date, empty until it has passed|145|
 |days_until_eol|integer|False|Days until the end-of-life date, empty once it has passed|120|
@@ -237,26 +212,19 @@ Example output:
   "band": "High",
   "cisa_kev_exposure": 0,
   "days_past_eol": 145,
+  "days_until_eol": 120,
   "eol_date": "2026-04-30",
   "eol_date_confidence": "high",
   "eol_date_source": "vendor-fetched",
   "extended_support_available": true,
   "found": true,
   "grade": "C",
+  "message": "Version \"99\" not found for \"nodejs\"",
   "product": "nodejs",
   "product_url": "https://endoflife.ai/nodejs",
   "score": 60,
   "status": "eol",
-  "version": "20"
-}
-```
-
-Example output when the version is not tracked:
-
-```
-{
-  "found": false,
-  "message": "Version \"99\" not found for \"nodejs\""
+  "version": 20
 }
 ```
 ### Triggers
@@ -268,12 +236,26 @@ Example output when the version is not tracked:
 
 ### Custom Types
   
-**batch_item**
+**version**
 
 |Name|Type|Default|Required|Description|Example|
 | :--- | :--- | :--- | :--- | :--- | :--- |
-|Product|string|None|True|Product slug, for example nodejs|None|
-|Version|string|None|False|Release cycle, for example 20. When omitted the highest-risk version of the product is returned|None|
+|Band|string|None|True|Risk band of the score, one of Low, Medium, High or Critical|None|
+|CISA KEV Exposure|integer|None|False|Score factor for the product's presence in the CISA Known Exploited Vulnerabilities catalog|None|
+|Days Past EOL|integer|None|False|Days since the end-of-life date, empty until it has passed|None|
+|Days Until EOL|integer|None|False|Days until the end-of-life date, empty once it has passed|None|
+|EOL Date|string|None|False|End-of-life date in YYYY-MM-DD format, empty when no date is published|None|
+|EOL Date Confidence|string|None|False|Confidence in the end-of-life date, one of high, medium or low|None|
+|EOL Date Source|string|None|False|Provenance of the end-of-life date, for example vendor-fetched, vendor-verified or upstream|None|
+|Extended Support Available|boolean|None|False|Whether a commercial extended-support option is known for this product|None|
+|Extended Support Date|string|None|False|End of the vendor's own extended or paid support phase where one is published|None|
+|Grade|string|None|True|Letter grade of the score from A to F|None|
+|Latest Release|string|None|False|Latest patch release of the cycle known to endoflife.ai|None|
+|Release Date|string|None|False|Release date of the cycle in YYYY-MM-DD format|None|
+|Score|integer|None|True|EOL Risk Score from 0 (lowest risk) to 100 (highest risk)|None|
+|Score Card URL|string|None|False|Link to the score card for this version on endoflife.ai|None|
+|Status|string|None|True|Support status, one of active, warn (end of life within 90 days) or eol|None|
+|Version|string|None|True|Release cycle of the product, for example 20 or 2019|None|
   
 **batch_result**
 
@@ -296,32 +278,18 @@ Example output when the version is not tracked:
 |Status|string|None|False|Support status, one of active, warn or eol|None|
 |Version|string|None|False|Version as submitted|None|
   
-**version**
+**batch_item**
 
 |Name|Type|Default|Required|Description|Example|
 | :--- | :--- | :--- | :--- | :--- | :--- |
-|Band|string|None|True|Risk band of the score, one of Low, Moderate, High or Critical|None|
-|CISA KEV Exposure|integer|None|False|Score factor for the product's presence in the CISA Known Exploited Vulnerabilities catalog|None|
-|Days Past EOL|integer|None|False|Days since the end-of-life date, empty until it has passed|None|
-|Days Until EOL|integer|None|False|Days until the end-of-life date, empty once it has passed|None|
-|EOL Date|string|None|False|End-of-life date in YYYY-MM-DD format, empty when no date is published|None|
-|EOL Date Confidence|string|None|False|Confidence in the end-of-life date, one of high, medium or low|None|
-|EOL Date Source|string|None|False|Provenance of the end-of-life date, for example vendor-fetched, vendor-verified or upstream|None|
-|Extended Support Available|boolean|None|False|Whether a commercial extended-support option is known for this product|None|
-|Extended Support Date|string|None|False|End of the vendor's own extended or paid support phase where one is published|None|
-|Grade|string|None|True|Letter grade of the score from A to F|None|
-|Latest Release|string|None|False|Latest patch release of the cycle known to endoflife.ai|None|
-|Release Date|string|None|False|Release date of the cycle in YYYY-MM-DD format|None|
-|Score|integer|None|True|EOL Risk Score from 0 (lowest risk) to 100 (highest risk)|None|
-|Score Card URL|string|None|False|Link to the score card for this version on endoflife.ai|None|
-|Status|string|None|True|Support status, one of active, warn (end of life within 90 days) or eol|None|
-|Version|string|None|True|Release cycle of the product, for example 20 or 2019|None|
+|Product|string|None|True|Product slug, for example nodejs|None|
+|Version|string|None|False|Release cycle, for example 20. When omitted the highest-risk version of the product is returned|None|
 
 
 ## Troubleshooting
 
-* A `401` response means the connection has no API key, or the key is unknown or inactive; set a valid key in the connection. A `429` response means the key's daily limit was hit (150 requests a day on a free key); a paid key raises it
-* A `found` output of `false` means the product or version is not tracked by endoflife.ai. Product slugs are lowercase, for example `nodejs`, `windows-server`, `postgresql`. The `message` output carries the API's own explanation and, for unknown products, suggested slugs
+* A `401` response means the connection has no API key, or the key is unknown or inactive; set a valid key in the connection. A `429` response means the daily limit was hit: 50 requests a day on a free key, and free keys used from the same network address share one daily allowance, so free-key connections that call from one egress address count together. The count resets at 00:00 UTC; a paid key raises the limit and is not part of the shared allowance
+* A `found` output of `false` means the product or version is not tracked by endoflife.ai. Product slugs are lowercase, for example `nodejs`, `windows-server`, `postgresql`. The `message` output carries the API's own explanation: the closest tracked slugs for an unknown product (`Did you mean: nodejs`), and the candidate versions when a version line is split into several cycles (`Candidates: 2.7, 2.6, ...` for Python `2`), so the workflow can ask again with one of them
 * Versions are matched by release cycle, for example `20` for Node.js 20.x, `2019` for Windows Server 2019, `8.0` for .NET 8
 * Only the product slug and version are sent to api.endoflife.ai. No asset names, hostnames or other data leave InsightConnect
 

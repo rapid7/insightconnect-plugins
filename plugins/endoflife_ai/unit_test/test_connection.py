@@ -28,7 +28,7 @@ class TestConnection(TestCase):
     @mock.patch("requests.get", side_effect=mocked_requests_get)
     def test_connection_test(self, mock_get):
         result = connection(STUB_CONNECTION_WITH_KEY).test()
-        self.assertEqual({"success": True, "tier": "free", "rate_limit": "150 requests/day"}, result)
+        self.assertEqual({"success": True, "tier": "free", "rate_limit": "50 requests/day"}, result)
         self.assertEqual("https://api.endoflife.ai/v1", mock_get.call_args[0][0])
 
     @mock.patch("requests.get", side_effect=mocked_requests_get)

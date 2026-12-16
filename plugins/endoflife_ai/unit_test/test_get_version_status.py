@@ -72,6 +72,49 @@ class TestGetVersionStatus(TestCase):
             self.action.run({Input.PRODUCT: "nodejs", Input.VERSION: "broken"})
         self.assertEqual(PluginException.Preset.SERVER_ERROR, context.exception.preset)
 
+    @mock.patch("requests.request", side_effect=mocked_requests_request)
+    def test_get_version_status_split_line_lists_candidates(self, mock_request):
+        results = self.action.run({Input.PRODUCT: "python", Input.VERSION: "2"})
+        expected = {
+            Output.FOUND: False,
+            Output.MESSAGE: 'Version "2" not found for "python": Version line is split into several cycles. '
+            "Candidates: 2.7, 2.6, 2.5, 2.4, 2.3, 2.2, 2.1",
+        }
+        self.assertEqual(expected, results)
+        self.action.output.validate(results)
+
+    @mock.patch("requests.request", side_effect=mocked_requests_request)
+    def test_get_version_status_unknown_product_suggests_slugs(self, mock_request):
+        results = self.action.run({Input.PRODUCT: "nodjs", Input.VERSION: "20"})
+        expected = {Output.FOUND: False, Output.MESSAGE: 'Product "nodjs" not found. Did you mean: nodejs'}
+        self.assertEqual(expected, results)
+
+    @mock.patch("requests.request", side_effect=mocked_requests_request)
+    def test_get_version_status_encodes_slash_inside_segment(self, mock_request):
+        results = self.action.run({Input.PRODUCT: "a/b", Input.VERSION: "1"})
+        method, url = mock_request.call_args[0]
+        self.assertEqual("https://api.endoflife.ai/v1/score/a%2Fb/1", url, "a slash stays inside the segment")
+        self.assertFalse(results[Output.FOUND])
+
+    @mock.patch("requests.request", side_effect=mocked_requests_request)
+    def test_get_version_status_refuses_dot_segments(self, mock_request):
+        for product, version in (("..", "20"), (".", "20"), ("nodejs", ".."), ("nodejs", ".")):
+            with self.assertRaises(PluginException, msg=f"{product} {version}"):
+                self.action.run({Input.PRODUCT: product, Input.VERSION: version})
+        mock_request.assert_not_called()
+
+    @mock.patch("requests.request", side_effect=mocked_requests_request)
+    def test_get_version_status_non_json_error_keeps_status(self, mock_request):
+        with self.assertRaises(PluginException) as context:
+            self.action.run({Input.PRODUCT: "nodejs", Input.VERSION: "proxied"})
+        self.assertIn("400", context.exception.assistance)
+
+    @mock.patch("requests.request", side_effect=mocked_requests_request)
+    def test_get_version_status_non_json_404_is_an_error(self, mock_request):
+        with self.assertRaises(PluginException) as context:
+            self.action.run({Input.PRODUCT: "nodejs", Input.VERSION: "gone"})
+        self.assertIn("404", context.exception.assistance)
+
     def test_get_version_status_requires_both_inputs(self):
         with self.assertRaises(PluginException):
             self.action.run({Input.PRODUCT: "nodejs", Input.VERSION: " "})

@@ -32,8 +32,6 @@ class CheckBatch(insightconnect_plugin_runtime.Action):
         submitted_version = str(item.get("version") or "").strip()
         if not isinstance(api_result, dict) or api_result.get("error"):
             message = helper.error_message(api_result) if isinstance(api_result, dict) else "No result returned"
-            if isinstance(api_result, dict) and isinstance(api_result.get("candidates"), list):
-                message = f"{message}. Candidates: {', '.join(str(c) for c in api_result['candidates'])}"
             out = {"product": submitted_product, "found": False, "message": message}
             if submitted_version:
                 out["version"] = submitted_version

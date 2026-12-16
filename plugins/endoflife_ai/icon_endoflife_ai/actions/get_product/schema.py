@@ -16,8 +16,8 @@ class Output:
     MESSAGE = "message"
     PRODUCT = "product"
     PRODUCT_URL = "product_url"
-    VERSIONS = "versions"
     VERSION_COUNT = "version_count"
+    VERSIONS = "versions"
 
 
 class GetProductInput(insightconnect_plugin_runtime.Input):
@@ -98,29 +98,17 @@ class GetProductOutput(insightconnect_plugin_runtime.Output):
       "type": "object",
       "title": "version",
       "properties": {
-        "band": {
+        "version": {
           "type": "string",
-          "title": "Band",
-          "description": "Risk band of the score, one of Low, Moderate, High or Critical",
-          "order": 9
+          "title": "Version",
+          "description": "Release cycle of the product, for example 20 or 2019",
+          "order": 1
         },
-        "cisa_kev_exposure": {
-          "type": "integer",
-          "title": "CISA KEV Exposure",
-          "description": "Score factor for the product's presence in the CISA Known Exploited Vulnerabilities catalog",
-          "order": 11
-        },
-        "days_past_eol": {
-          "type": "integer",
-          "title": "Days Past EOL",
-          "description": "Days since the end-of-life date, empty until it has passed",
-          "order": 7
-        },
-        "days_until_eol": {
-          "type": "integer",
-          "title": "Days Until EOL",
-          "description": "Days until the end-of-life date, empty once it has passed",
-          "order": 6
+        "status": {
+          "type": "string",
+          "title": "Status",
+          "description": "Support status, one of active, warn (end of life within 90 days) or eol",
+          "order": 2
         },
         "eol_date": {
           "type": "string",
@@ -128,17 +116,53 @@ class GetProductOutput(insightconnect_plugin_runtime.Output):
           "description": "End-of-life date in YYYY-MM-DD format, empty when no date is published",
           "order": 3
         },
-        "eol_date_confidence": {
+        "release_date": {
           "type": "string",
-          "title": "EOL Date Confidence",
-          "description": "Confidence in the end-of-life date, one of high, medium or low",
-          "order": 15
+          "title": "Release Date",
+          "description": "Release date of the cycle in YYYY-MM-DD format",
+          "order": 4
         },
-        "eol_date_source": {
+        "latest_release": {
           "type": "string",
-          "title": "EOL Date Source",
-          "description": "Provenance of the end-of-life date, for example vendor-fetched, vendor-verified or upstream",
-          "order": 14
+          "title": "Latest Release",
+          "description": "Latest patch release of the cycle known to endoflife.ai",
+          "order": 5
+        },
+        "days_until_eol": {
+          "type": "integer",
+          "title": "Days Until EOL",
+          "description": "Days until the end-of-life date, empty once it has passed",
+          "order": 6
+        },
+        "days_past_eol": {
+          "type": "integer",
+          "title": "Days Past EOL",
+          "description": "Days since the end-of-life date, empty until it has passed",
+          "order": 7
+        },
+        "score": {
+          "type": "integer",
+          "title": "Score",
+          "description": "EOL Risk Score from 0 (lowest risk) to 100 (highest risk)",
+          "order": 8
+        },
+        "band": {
+          "type": "string",
+          "title": "Band",
+          "description": "Risk band of the score, one of Low, Medium, High or Critical",
+          "order": 9
+        },
+        "grade": {
+          "type": "string",
+          "title": "Grade",
+          "description": "Letter grade of the score from A to F",
+          "order": 10
+        },
+        "cisa_kev_exposure": {
+          "type": "integer",
+          "title": "CISA KEV Exposure",
+          "description": "Score factor for the product's presence in the CISA Known Exploited Vulnerabilities catalog",
+          "order": 11
         },
         "extended_support_available": {
           "type": "boolean",
@@ -152,47 +176,23 @@ class GetProductOutput(insightconnect_plugin_runtime.Output):
           "description": "End of the vendor's own extended or paid support phase where one is published",
           "order": 13
         },
-        "grade": {
+        "eol_date_source": {
           "type": "string",
-          "title": "Grade",
-          "description": "Letter grade of the score from A to F",
-          "order": 10
+          "title": "EOL Date Source",
+          "description": "Provenance of the end-of-life date, for example vendor-fetched, vendor-verified or upstream",
+          "order": 14
         },
-        "latest_release": {
+        "eol_date_confidence": {
           "type": "string",
-          "title": "Latest Release",
-          "description": "Latest patch release of the cycle known to endoflife.ai",
-          "order": 5
-        },
-        "release_date": {
-          "type": "string",
-          "title": "Release Date",
-          "description": "Release date of the cycle in YYYY-MM-DD format",
-          "order": 4
-        },
-        "score": {
-          "type": "integer",
-          "title": "Score",
-          "description": "EOL Risk Score from 0 (lowest risk) to 100 (highest risk)",
-          "order": 8
+          "title": "EOL Date Confidence",
+          "description": "Confidence in the end-of-life date, one of high, medium or low",
+          "order": 15
         },
         "score_card_url": {
           "type": "string",
           "title": "Score Card URL",
           "description": "Link to the score card for this version on endoflife.ai",
           "order": 16
-        },
-        "status": {
-          "type": "string",
-          "title": "Status",
-          "description": "Support status, one of active, warn (end of life within 90 days) or eol",
-          "order": 2
-        },
-        "version": {
-          "type": "string",
-          "title": "Version",
-          "description": "Release cycle of the product, for example 20 or 2019",
-          "order": 1
         }
       },
       "required": [

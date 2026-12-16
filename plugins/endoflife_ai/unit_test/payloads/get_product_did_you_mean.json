@@ -1,0 +1,7 @@
+{
+  "error": "Product \"nodjs\" not found",
+  "docs": "https://endoflife.ai/api",
+  "did_you_mean": ["nodejs"],
+  "hint": "No product has the slug \"nodjs\". The closest tracked slugs are listed in did_you_mean; ask again with one of them.",
+  "tracked_products": "https://api.endoflife.ai/v1/products"
+}

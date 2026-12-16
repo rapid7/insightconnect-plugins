@@ -50,6 +50,16 @@ def mocked_requests_request(method, url, **kwargs):
         return MockResponse(payload("get_product_data"), 200)
     if method == "GET" and url == f"{BASE_URL}/v1/product/not-a-product":
         return MockResponse(payload("get_product_not_found"), 404)
+    if method == "GET" and url == f"{BASE_URL}/v1/score/python/2":
+        return MockResponse(payload("get_version_status_split_line"), 404)
+    if method == "GET" and url in (f"{BASE_URL}/v1/product/nodjs", f"{BASE_URL}/v1/score/nodjs/20"):
+        return MockResponse(payload("get_product_did_you_mean"), 404)
+    if method == "GET" and url == f"{BASE_URL}/v1/score/a%2Fb/1":
+        return MockResponse(payload("get_product_not_found"), 404)
+    if method == "GET" and url == f"{BASE_URL}/v1/score/nodejs/proxied":
+        return MockResponse("<html>Request blocked</html>", 400)
+    if method == "GET" and url == f"{BASE_URL}/v1/score/nodejs/gone":
+        return MockResponse("<html>Not Found</html>", 404)
     if method == "GET" and url == f"{BASE_URL}/v1/score/nodejs/limited":
         return MockResponse('{"error": "Rate limit exceeded."}', 429)
     if method == "GET" and url == f"{BASE_URL}/v1/score/nodejs/broken":

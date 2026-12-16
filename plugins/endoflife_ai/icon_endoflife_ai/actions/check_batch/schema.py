@@ -112,53 +112,17 @@ class CheckBatchOutput(insightconnect_plugin_runtime.Output):
       "type": "object",
       "title": "batch_result",
       "properties": {
-        "band": {
+        "product": {
           "type": "string",
-          "title": "Band",
-          "description": "Risk band of the score",
-          "order": 10
+          "title": "Product",
+          "description": "Product slug as submitted",
+          "order": 1
         },
-        "cisa_kev_exposure": {
-          "type": "integer",
-          "title": "CISA KEV Exposure",
-          "description": "Score factor for the product's presence in the CISA KEV catalog",
-          "order": 12
-        },
-        "days_past_eol": {
-          "type": "integer",
-          "title": "Days Past EOL",
-          "description": "Days since the end-of-life date",
-          "order": 8
-        },
-        "days_until_eol": {
-          "type": "integer",
-          "title": "Days Until EOL",
-          "description": "Days until the end-of-life date",
-          "order": 7
-        },
-        "eol_date": {
+        "version": {
           "type": "string",
-          "title": "EOL Date",
-          "description": "End-of-life date in YYYY-MM-DD format",
-          "order": 6
-        },
-        "eol_date_confidence": {
-          "type": "string",
-          "title": "EOL Date Confidence",
-          "description": "Confidence in the end-of-life date",
-          "order": 15
-        },
-        "eol_date_source": {
-          "type": "string",
-          "title": "EOL Date Source",
-          "description": "Provenance of the end-of-life date",
-          "order": 14
-        },
-        "extended_support_available": {
-          "type": "boolean",
-          "title": "Extended Support Available",
-          "description": "Whether a commercial extended-support option is known",
-          "order": 13
+          "title": "Version",
+          "description": "Version as submitted",
+          "order": 2
         },
         "found": {
           "type": "boolean",
@@ -166,35 +130,11 @@ class CheckBatchOutput(insightconnect_plugin_runtime.Output):
           "description": "Whether the product and version were found",
           "order": 3
         },
-        "grade": {
-          "type": "string",
-          "title": "Grade",
-          "description": "Letter grade of the score",
-          "order": 11
-        },
         "message": {
           "type": "string",
           "title": "Message",
           "description": "The API's explanation when the product or version was not found",
           "order": 4
-        },
-        "product": {
-          "type": "string",
-          "title": "Product",
-          "description": "Product slug as submitted",
-          "order": 1
-        },
-        "product_url": {
-          "type": "string",
-          "title": "Product URL",
-          "description": "Link to the product page on endoflife.ai",
-          "order": 16
-        },
-        "score": {
-          "type": "integer",
-          "title": "Score",
-          "description": "EOL Risk Score from 0 to 100",
-          "order": 9
         },
         "status": {
           "type": "string",
@@ -202,11 +142,71 @@ class CheckBatchOutput(insightconnect_plugin_runtime.Output):
           "description": "Support status, one of active, warn or eol",
           "order": 5
         },
-        "version": {
+        "eol_date": {
           "type": "string",
-          "title": "Version",
-          "description": "Version as submitted",
-          "order": 2
+          "title": "EOL Date",
+          "description": "End-of-life date in YYYY-MM-DD format",
+          "order": 6
+        },
+        "days_until_eol": {
+          "type": "integer",
+          "title": "Days Until EOL",
+          "description": "Days until the end-of-life date",
+          "order": 7
+        },
+        "days_past_eol": {
+          "type": "integer",
+          "title": "Days Past EOL",
+          "description": "Days since the end-of-life date",
+          "order": 8
+        },
+        "score": {
+          "type": "integer",
+          "title": "Score",
+          "description": "EOL Risk Score from 0 to 100",
+          "order": 9
+        },
+        "band": {
+          "type": "string",
+          "title": "Band",
+          "description": "Risk band of the score",
+          "order": 10
+        },
+        "grade": {
+          "type": "string",
+          "title": "Grade",
+          "description": "Letter grade of the score",
+          "order": 11
+        },
+        "cisa_kev_exposure": {
+          "type": "integer",
+          "title": "CISA KEV Exposure",
+          "description": "Score factor for the product's presence in the CISA KEV catalog",
+          "order": 12
+        },
+        "extended_support_available": {
+          "type": "boolean",
+          "title": "Extended Support Available",
+          "description": "Whether a commercial extended-support option is known",
+          "order": 13
+        },
+        "eol_date_source": {
+          "type": "string",
+          "title": "EOL Date Source",
+          "description": "Provenance of the end-of-life date",
+          "order": 14
+        },
+        "eol_date_confidence": {
+          "type": "string",
+          "title": "EOL Date Confidence",
+          "description": "Confidence in the end-of-life date",
+          "order": 15
+        },
+        "product_url": {
+          "type": "string",
+          "title": "Product URL",
+          "description": "Link to the product page on endoflife.ai",
+          "order": 16
         }
       },
       "required": [

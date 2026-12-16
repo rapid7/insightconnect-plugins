@@ -4,7 +4,7 @@ products: [insightconnect]
 name: endoflife_ai
 title: endoflife.ai
 description: "[endoflife.ai](https://endoflife.ai) provides end-of-life dates, support\
-  \ status and EOL Risk Scores for 700+ software products. This plugin uses the\
+  \ status and EOL Risk Scores for 800+ software products. This plugin uses the\
   \ [endoflife.ai API](https://endoflife.ai/api) to enrich assets, findings and tickets\
   \ with lifecycle data for triage"
 version: 1.0.0
@@ -16,7 +16,7 @@ status: []
 cloud_ready: true
 sdk:
   type: slim
-  version: 6.6.0
+  version: 6.6.1
   user: nobody
 resources:
   source_url: https://github.com/rapid7/insightconnect-plugins/tree/master/plugins/endoflife_ai
@@ -29,8 +29,8 @@ key_features:
 requirements:
 - An API key from [endoflife.ai](https://endoflife.ai/api#free-key) is required for every action. The API answers 401 to requests without one. A free key is emailed at once; a paid key raises the daily request limit
 troubleshooting:
-  - "A `401` response means the connection has no API key, or the key is unknown or inactive; set a valid key in the connection. A `429` response means the key's daily limit was hit (150 requests a day on a free key); a paid key raises it"
-  - "A `found` output of `false` means the product or version is not tracked by endoflife.ai. Product slugs are lowercase, for example `nodejs`, `windows-server`, `postgresql`. The `message` output carries the API's own explanation and, for unknown products, suggested slugs"
+  - "A `401` response means the connection has no API key, or the key is unknown or inactive; set a valid key in the connection. A `429` response means the daily limit was hit: 50 requests a day on a free key, and free keys used from the same network address share one daily allowance, so free-key connections that call from one egress address count together. The count resets at 00:00 UTC; a paid key raises the limit and is not part of the shared allowance"
+  - "A `found` output of `false` means the product or version is not tracked by endoflife.ai. Product slugs are lowercase, for example `nodejs`, `windows-server`, `postgresql`. The `message` output carries the API's own explanation: the closest tracked slugs for an unknown product (`Did you mean: nodejs`), and the candidate versions when a version line is split into several cycles (`Candidates: 2.7, 2.6, ...` for Python `2`), so the workflow can ask again with one of them"
   - "Versions are matched by release cycle, for example `20` for Node.js 20.x, `2019` for Windows Server 2019, `8.0` for .NET 8"
   - "Only the product slug and version are sent to api.endoflife.ai. No asset names, hostnames or other data leave InsightConnect"
 links:
@@ -96,7 +96,7 @@ types:
       required: true
     band:
       title: Band
-      description: Risk band of the score, one of Low, Moderate, High or Critical
+      description: Risk band of the score, one of Low, Medium, High or Critical
       type: string
       required: true
     grade:
@@ -316,7 +316,7 @@ actions:
         example: 60
       band:
         title: Band
-        description: Risk band of the score, one of Low, Moderate, High or Critical
+        description: Risk band of the score, one of Low, Medium, High or Critical
         type: string
         required: false
         example: High
