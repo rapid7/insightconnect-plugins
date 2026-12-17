@@ -1,0 +1,23 @@
+{
+	"spec": "351adec7640b9b9430241543a99d5bc9",
+	"manifest": "7bdb1d7c470731baa027a894e32e191d",
+	"setup": "cf910057b9217be69d8468230cbb1dfa",
+	"schemas": [
+		{
+			"identifier": "check_batch/schema.py",
+			"hash": "d6fb029d1d07cc21609235f5debdaa02"
+		},
+		{
+			"identifier": "get_product/schema.py",
+			"hash": "fe821df33a7ceb9557dd1ff3ac184c55"
+		},
+		{
+			"identifier": "get_version_status/schema.py",
+			"hash": "eef3c78f34ad3854414d5026ab5a0511"
+		},
+		{
+			"identifier": "connection/schema.py",
+			"hash": "2b39f94d2bed643cf186ed16fbea5cf8"
+		}
+	]
+}

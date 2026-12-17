@@ -1,0 +1,7 @@
+{
+  "error": "Version \"2\" not found for \"python\"",
+  "docs": "https://endoflife.ai/api",
+  "reason": "Version line is split into several cycles",
+  "candidates": ["2.7", "2.6", "2.5", "2.4", "2.3", "2.2", "2.1"],
+  "newest": "2.7"
+}
