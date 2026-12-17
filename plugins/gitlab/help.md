@@ -618,4 +618,4 @@ Example output:
 
 ## References
 
-* [GitLab API](https://docs.gitlab.com/ce/api/README.html)
+* [GitLab API](https://docs.gitlab.com/api/rest/)
