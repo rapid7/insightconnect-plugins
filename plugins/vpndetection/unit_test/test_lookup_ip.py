@@ -1,3 +1,4 @@
+import json
 import os
 import sys
 
@@ -11,11 +12,29 @@ from jsonschema import validate
 from parameterized import parameterized
 
 from icon_vpndetection.actions.lookup_ip import LookupIp
-from util import API_KEY, Util
+from util import API_KEY, MockResponse, Util
 
 
 @patch("requests.request", side_effect=Util.mock_request)
 class TestLookupIp(TestCase):
+    def test_isp_proxy(self, mock_request: Mock) -> None:
+        action = Util.default_connector(LookupIp())
+        actual = action.run({"address": "198.51.100.10"})
+        self.assertTrue(actual["is_ispproxy"])
+        self.assertEqual("Acme Proxies", actual["ispproxy"]["provider_name"])
+        self.assertEqual("high", actual["ispproxy"]["confidence"])
+        self.assertFalse(actual["partial"])
+        validate(actual, action.output.schema)
+
+    def test_answer_without_isp_proxy_flag_is_partial(self, mock_request: Mock) -> None:
+        # An answer from before the API sent is_ispproxy, which must not read as false.
+        answer = Util.read_file_to_dict("responses/lookup_full.json.resp")
+        del answer["is_ispproxy"], answer["ispproxy"]
+        mock_request.side_effect = lambda *args, **kwargs: MockResponse(200, text=json.dumps(answer))
+        actual = Util.default_connector(LookupIp()).run({"address": "188.42.45.201"})
+        self.assertNotIn("is_ispproxy", actual)
+        self.assertTrue(actual["partial"])
+
     @parameterized.expand(
         [
             ["tor_exit_partial", "185.220.101.1", "expected/lookup_partial.json.exp"],

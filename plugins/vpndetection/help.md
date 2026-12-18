@@ -77,6 +77,7 @@ Example input:
 |is_dcproxy|boolean|False|Whether the address is a datacenter proxy's exit|False|
 |is_dns_resolver|boolean|False|Whether the address runs an open DNS resolver|False|
 |is_hosting|boolean|False|Whether the address belongs to a hosting or cloud provider|False|
+|is_ispproxy|boolean|False|Whether the address is an ISP proxy's exit|False|
 |is_mobproxy|boolean|False|Whether the address is a mobile proxy's exit|False|
 |is_pubproxy|boolean|False|Whether the address runs an open public proxy|False|
 |is_relay|boolean|True|Whether the address is a privacy relay's or web gateway's exit|False|
@@ -87,6 +88,7 @@ Example input:
 |is_tor|boolean|True|Whether the address is a Tor node|True|
 |is_vpn|boolean|False|Whether the address is a VPN server's exit|False|
 |is_web|boolean|False|Whether the address runs a web server|False|
+|ispproxy|detection|False|ISP Proxy detection: the provider, the confidence and the date the address was last seen as one|None|
 |location|location|False|Where the address is, down to the city where the API key covers it|None|
 |mobproxy|detection|False|Mobile Proxy detection: the provider, the confidence and the date the address was last seen as one|None|
 |partial|boolean|True|True when the answer leaves out a flag the API key doesn't cover. A missing flag then means unknown, not false|True|
@@ -151,6 +153,7 @@ Example output:
   "is_dcproxy": false,
   "is_dns_resolver": false,
   "is_hosting": false,
+  "is_ispproxy": false,
   "is_mobproxy": false,
   "is_pubproxy": false,
   "is_relay": false,
@@ -161,6 +164,12 @@ Example output:
   "is_tor": true,
   "is_vpn": false,
   "is_web": false,
+  "ispproxy": {
+    "Confidence": {},
+    "Last Seen": {},
+    "Provider": "1clickvpn",
+    "Provider Name": {}
+  },
   "location": {
     "Accuracy Radius": 10,
     "City": {},

@@ -7,7 +7,7 @@ API_URL = "https://api.vpndetection.io/"
 TIMEOUT = 10
 USER_AGENT = "rapid7-insightconnect-vpndetection/1.0.1"
 
-DETECTIONS = ("vpn", "relay", "tor", "hosting", "cdn", "resproxy", "dcproxy", "mobproxy", "pubproxy")
+DETECTIONS = ("vpn", "relay", "tor", "hosting", "cdn", "resproxy", "dcproxy", "ispproxy", "mobproxy", "pubproxy")
 # An answer leaves out the flags the API key doesn't cover, which must not read as a clean address.
 COVERED_FLAGS = (
     "is_vpn",
@@ -15,6 +15,7 @@ COVERED_FLAGS = (
     "is_cdn",
     "is_resproxy",
     "is_dcproxy",
+    "is_ispproxy",
     "is_mobproxy",
     "is_pubproxy",
     "is_carrier",

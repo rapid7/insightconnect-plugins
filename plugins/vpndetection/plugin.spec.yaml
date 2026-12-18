@@ -345,6 +345,12 @@ actions:
         type: boolean
         required: false
         example: false
+      is_ispproxy:
+        title: Is ISP Proxy
+        description: Whether the address is an ISP proxy's exit
+        type: boolean
+        required: false
+        example: false
       is_mobproxy:
         title: Is Mobile Proxy
         description: Whether the address is a mobile proxy's exit
@@ -433,6 +439,11 @@ actions:
       dcproxy:
         title: Datacenter Proxy
         description: 'Datacenter Proxy detection: the provider, the confidence and the date the address was last seen as one'
+        type: detection
+        required: false
+      ispproxy:
+        title: ISP Proxy
+        description: 'ISP Proxy detection: the provider, the confidence and the date the address was last seen as one'
         type: detection
         required: false
       mobproxy:

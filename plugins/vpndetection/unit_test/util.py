@@ -51,6 +51,8 @@ class Util:
             return MockResponse(200, "lookup_basics.json.resp")
         if url == "https://api.vpndetection.io/188.42.45.201":
             return MockResponse(200, "lookup_full.json.resp")
+        if url == "https://api.vpndetection.io/198.51.100.10":
+            return MockResponse(200, "lookup_ispproxy.json.resp")
         if url == "https://api.vpndetection.io/10.0.0.1":
             return MockResponse(200, "lookup_bogon.json.resp")
         if url == "https://api.vpndetection.io/1.1.1.1":

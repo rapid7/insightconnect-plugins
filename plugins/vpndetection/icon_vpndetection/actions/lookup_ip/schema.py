@@ -30,6 +30,7 @@ class Output:
     IS_DCPROXY = "is_dcproxy"
     IS_DNS_RESOLVER = "is_dns_resolver"
     IS_HOSTING = "is_hosting"
+    IS_ISPPROXY = "is_ispproxy"
     IS_MOBPROXY = "is_mobproxy"
     IS_PUBPROXY = "is_pubproxy"
     IS_RELAY = "is_relay"
@@ -40,6 +41,7 @@ class Output:
     IS_TOR = "is_tor"
     IS_VPN = "is_vpn"
     IS_WEB = "is_web"
+    ISPPROXY = "ispproxy"
     LOCATION = "location"
     MOBPROXY = "mobproxy"
     PARTIAL = "partial"
@@ -84,43 +86,43 @@ class LookupIpOutput(insightconnect_plugin_runtime.Output):
       "$ref": "#/definitions/abuse",
       "title": "Abuse",
       "description": "The address's abuse contact",
-      "order": 33
+      "order": 35
     },
     "asn": {
       "$ref": "#/definitions/asn",
       "title": "ASN",
       "description": "The autonomous system that announces the address",
-      "order": 30
+      "order": 32
     },
     "cdn": {
       "$ref": "#/definitions/detection",
       "title": "CDN",
       "description": "CDN detection: the provider, the confidence and the date the address was last seen as one",
-      "order": 24
+      "order": 25
     },
     "company": {
       "$ref": "#/definitions/company",
       "title": "Company",
       "description": "The organization the address is registered to",
-      "order": 32
+      "order": 34
     },
     "dcproxy": {
       "$ref": "#/definitions/detection",
       "title": "Datacenter Proxy",
       "description": "Datacenter Proxy detection: the provider, the confidence and the date the address was last seen as one",
-      "order": 26
+      "order": 27
     },
     "hosting": {
       "$ref": "#/definitions/detection",
       "title": "Hosting",
       "description": "Hosting detection: the provider, the confidence and the date the address was last seen as one",
-      "order": 23
+      "order": 24
     },
     "hostname": {
       "type": "string",
       "title": "Hostname",
       "description": "The address's reverse DNS hostname",
-      "order": 31
+      "order": 33
     },
     "ip": {
       "type": "string",
@@ -138,7 +140,7 @@ class LookupIpOutput(insightconnect_plugin_runtime.Output):
       "type": "boolean",
       "title": "Is BitTorrent",
       "description": "Whether the address was seen on BitTorrent",
-      "order": 19
+      "order": 20
     },
     "is_bogon": {
       "type": "boolean",
@@ -150,7 +152,7 @@ class LookupIpOutput(insightconnect_plugin_runtime.Output):
       "type": "boolean",
       "title": "Is Carrier",
       "description": "Whether the address belongs to a mobile carrier",
-      "order": 13
+      "order": 14
     },
     "is_cdn": {
       "type": "boolean",
@@ -168,7 +170,7 @@ class LookupIpOutput(insightconnect_plugin_runtime.Output):
       "type": "boolean",
       "title": "Is DNS Resolver",
       "description": "Whether the address runs an open DNS resolver",
-      "order": 18
+      "order": 19
     },
     "is_hosting": {
       "type": "boolean",
@@ -176,17 +178,23 @@ class LookupIpOutput(insightconnect_plugin_runtime.Output):
       "description": "Whether the address belongs to a hosting or cloud provider",
       "order": 7
     },
+    "is_ispproxy": {
+      "type": "boolean",
+      "title": "Is ISP Proxy",
+      "description": "Whether the address is an ISP proxy's exit",
+      "order": 11
+    },
     "is_mobproxy": {
       "type": "boolean",
       "title": "Is Mobile Proxy",
       "description": "Whether the address is a mobile proxy's exit",
-      "order": 11
+      "order": 12
     },
     "is_pubproxy": {
       "type": "boolean",
       "title": "Is Public Proxy",
       "description": "Whether the address runs an open public proxy",
-      "order": 12
+      "order": 13
     },
     "is_relay": {
       "type": "boolean",
@@ -204,19 +212,19 @@ class LookupIpOutput(insightconnect_plugin_runtime.Output):
       "type": "boolean",
       "title": "Is Satellite",
       "description": "Whether the address belongs to a satellite internet provider",
-      "order": 14
+      "order": 15
     },
     "is_smtp": {
       "type": "boolean",
       "title": "Is SMTP",
       "description": "Whether the address runs an SMTP server",
-      "order": 16
+      "order": 17
     },
     "is_ssh": {
       "type": "boolean",
       "title": "Is SSH",
       "description": "Whether the address runs an SSH server",
-      "order": 15
+      "order": 16
     },
     "is_tor": {
       "type": "boolean",
@@ -234,55 +242,61 @@ class LookupIpOutput(insightconnect_plugin_runtime.Output):
       "type": "boolean",
       "title": "Is Web",
       "description": "Whether the address runs a web server",
-      "order": 17
+      "order": 18
+    },
+    "ispproxy": {
+      "$ref": "#/definitions/detection",
+      "title": "ISP Proxy",
+      "description": "ISP Proxy detection: the provider, the confidence and the date the address was last seen as one",
+      "order": 28
     },
     "location": {
       "$ref": "#/definitions/location",
       "title": "Location",
       "description": "Where the address is, down to the city where the API key covers it",
-      "order": 29
+      "order": 31
     },
     "mobproxy": {
       "$ref": "#/definitions/detection",
       "title": "Mobile Proxy",
       "description": "Mobile Proxy detection: the provider, the confidence and the date the address was last seen as one",
-      "order": 27
+      "order": 29
     },
     "partial": {
       "type": "boolean",
       "title": "Partial",
       "description": "True when the answer leaves out a flag the API key doesn't cover. A missing flag then means unknown, not false",
-      "order": 34
+      "order": 36
     },
     "pubproxy": {
       "$ref": "#/definitions/detection",
       "title": "Public Proxy",
       "description": "Public Proxy detection: the provider, the confidence and the date the address was last seen as one",
-      "order": 28
+      "order": 30
     },
     "relay": {
       "$ref": "#/definitions/detection",
       "title": "Relay",
       "description": "Relay detection: the provider, the confidence and the date the address was last seen as one",
-      "order": 21
+      "order": 22
     },
     "resproxy": {
       "$ref": "#/definitions/detection",
       "title": "Residential Proxy",
       "description": "Residential Proxy detection: the provider, the confidence and the date the address was last seen as one",
-      "order": 25
+      "order": 26
     },
     "tor": {
       "$ref": "#/definitions/detection",
       "title": "Tor",
       "description": "Tor detection: the provider, the confidence and the date the address was last seen as one",
-      "order": 22
+      "order": 23
     },
     "vpn": {
       "$ref": "#/definitions/detection",
       "title": "VPN",
       "description": "VPN detection: the provider, the confidence and the date the address was last seen as one",
-      "order": 20
+      "order": 21
     }
   },
   "required": [
