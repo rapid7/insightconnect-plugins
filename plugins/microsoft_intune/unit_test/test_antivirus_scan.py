@@ -53,7 +53,13 @@ class TestAntivirusScan(TestCase):
                 Util.read_file_to_dict("inputs/antivirus_scan_device_not_found.json.inp"),
                 "Resource not found.",
                 "Unable to find a device using device details provided.",
-            ]
+            ],
+            [
+                "device_does_not_match_input",
+                Util.read_file_to_dict("inputs/antivirus_scan_device_mismatch.json.inp"),
+                "Resource not found.",
+                "Unable to find a device using device details provided.",
+            ],
         ]
     )
     def test_antivirus_scan_raise_exception(self, mock_request, test_name, input_params, cause, assistance):
@@ -61,3 +67,4 @@ class TestAntivirusScan(TestCase):
             self.action.run(input_params)
         self.assertEqual(error.exception.cause, cause)
         self.assertEqual(error.exception.assistance, assistance)
+        self.assertNotIn("POST", [call.args[0] for call in mock_request.call_args_list])

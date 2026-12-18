@@ -100,10 +100,12 @@ class MicrosoftIntuneAPI:
                     self._call_api("GET", GET_MANAGED_DEVICES_ENDPOINT).get("value", []),
                 )
             )
-        elif validators.email(device):
-            filters = {"$filter": f"emailAddress eq '{device}'"}
+        # OData string literals escape a single quote by doubling it
+        escaped_device = device.replace("'", "''")
+        if validators.email(device):
+            filters = {"$filter": f"emailAddress eq '{escaped_device}'"}
         else:
-            filters = {"$filter": f"deviceName eq '{device}'"}
+            filters = {"$filter": f"deviceName eq '{escaped_device}'"}
 
         value = self._call_api("GET", GET_MANAGED_DEVICES_ENDPOINT, params=filters).get("value", [])
         if value:
@@ -249,6 +251,12 @@ class MicrosoftIntuneAPI:
             )
 
         device_response = device_response[0]
+        if not self.device_matches_input(device_response, device):
+            raise PluginException(
+                cause=f"The managed device returned for '{device}' does not match the input.",
+                assistance="Check if the provided input is correct and try again.",
+            )
+
         data_to_look_for_in_whitelist = []
         for key in ["deviceName", "userId", "id", "emailAddress"]:
             data_to_look_for_in_whitelist.append(device_response.get(key))
@@ -257,6 +265,15 @@ class MicrosoftIntuneAPI:
             return {}
 
         return device_response
+
+    @staticmethod
+    def device_matches_input(managed_device: dict, device: str) -> bool:
+        # The fields search_managed_devices can match the input on
+        device = device.strip().lower()
+        return any(
+            (managed_device.get(key) or "").lower() == device
+            for key in ("id", "userId", "deviceName", "emailAddress", "userPrincipalName")
+        )
 
     @staticmethod
     def create_necessary_headers(access_token):
