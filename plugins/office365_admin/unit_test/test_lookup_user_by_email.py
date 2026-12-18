@@ -4,44 +4,57 @@ import os
 sys.path.append(os.path.abspath("../"))
 
 from unittest import TestCase
-from komand_office365_admin.connection.connection import Connection
+from unittest.mock import MagicMock, patch
+
+import requests
+from insightconnect_plugin_runtime.exceptions import PluginException
+
 from komand_office365_admin.actions.lookup_user_by_email import LookupUserByEmail
-import json
-import logging
+
+USERS_URL = "https://graph.microsoft.com/v1.0/tenant-id/users"
+HEADERS = {"Authorization": "Bearer token", "Content-Type": "application/json"}
 
 
+@patch("komand_office365_admin.actions.lookup_user_by_email.action.requests.get")
 class TestLookupUserByEmail(TestCase):
-    def test_integration_lookup_user_by_email(self):
-        log = logging.getLogger("Test")
-        test_conn = Connection()
-        test_action = LookupUserByEmail()
+    def setUp(self) -> None:
+        self.action = LookupUserByEmail()
+        self.action.connection = MagicMock(access_token="token", tenant_id="tenant-id")
 
-        test_conn.logger = log
-        test_action.logger = log
+    def test_filter(self, mock_get: MagicMock) -> None:
+        tests = [
+            ("plain address", "user@example.com", "userPrincipalName eq 'user@example.com'"),
+            ("single quote", "o'brien@example.com", "userPrincipalName eq 'o''brien@example.com'"),
+            ("two single quotes", "d'arcy.o'neil@example.com", "userPrincipalName eq 'd''arcy.o''neil@example.com'"),
+        ]
+        for name, email_address, expected_filter in tests:
+            with self.subTest(name):
+                mock_get.reset_mock()
+                mock_get.return_value.json.return_value = {"value": []}
 
-        with open("../tests/lookup_user_by_email.json") as file:
-            test_json = json.loads(file.read()).get("body")
-            connection_params = test_json.get("connection")
-            action_params = test_json.get("input")
+                result = self.action.run({"email_address": email_address})
 
-        test_conn.connect(connection_params)
-        test_action.connection = test_conn
-        results = test_action.run(action_params)
+                self.assertEqual({"user": {"value": []}}, result)
+                mock_get.assert_called_once_with(
+                    USERS_URL, headers=HEADERS, params={"$filter": expected_filter}, timeout=60
+                )
 
-        self.assertNotEqual({}, results, "returns non - empty results")
-        self.assertEqual(results["user"]["value"], [], "user -> values is an empty array")
+    def test_error_response_raises_plugin_exception(self, mock_get: MagicMock) -> None:
+        mock_get.return_value.raise_for_status.side_effect = requests.HTTPError("400 Client Error")
+        mock_get.return_value.status_code = 400
+        mock_get.return_value.text = "Bad Request"
 
-        # jmcadams@komanddev.onmicrosoft.com
-        user_is_there_params = {"email_address": "jmcadams@komanddev.onmicrosoft.com"}
-        user_is_there_results = test_action.run(user_is_there_params)
-        self.assertNotEqual({}, user_is_there_results, "returns non - empty results")
-        self.assertEqual(1, len(user_is_there_results["user"]["value"]), "there is 1 user returned")
-        self.assertEqual(
-            user_is_there_results["user"]["value"][0]["givenName"],
-            "Joey",
-            "user -> values -> 0 -> givenName is Joey",
-        )
+        with self.assertRaises(PluginException) as context:
+            self.action.run({"email_address": "user@example.com"})
 
-        empty_params = {}
-        empty_results = test_action.run(empty_params)
-        self.assertEqual({}, empty_results, "returns empty results")
+        self.assertEqual("The response from Office365 indicated something went wrong: 400", context.exception.cause)
+        self.assertEqual("Bad Request", context.exception.data)
+
+    def test_request_failure_raises_plugin_exception(self, mock_get: MagicMock) -> None:
+        mock_get.side_effect = requests.ConnectionError("connection refused")
+
+        with self.assertRaises(PluginException) as context:
+            self.action.run({"email_address": "user@example.com"})
+
+        self.assertEqual("Error with the Lookup User by Email request.", context.exception.cause)
+        self.assertEqual("connection refused", context.exception.data)
