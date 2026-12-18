@@ -197,7 +197,8 @@ def generate_query_params(
     filter_created_time = f"createdTime ge {created_time.isoformat()}Z" if created_time else ""
     filter_last_update_time = f"lastUpdateTime ge {last_update_time.isoformat()}Z" if last_update_time else ""
     # OData string literals escape a single quote by doubling it
-    filter_assigned_to = "assignedTo eq '{}'".format(assigned_to.replace("'", "''")) if assigned_to else ""
+    escaped_assigned_to = assigned_to.replace("'", "''") if assigned_to else ""
+    filter_assigned_to = f"assignedTo eq '{escaped_assigned_to}'" if assigned_to else ""
 
     filter_parameters = (filter_status, filter_created_time, filter_last_update_time, filter_assigned_to)
     if not any(filter_parameters):
