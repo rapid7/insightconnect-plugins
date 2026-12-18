@@ -1,0 +1,15 @@
+{
+	"spec": "e9e641d9f3bc06bf834a06668fab9ec2",
+	"manifest": "c191d54ef34102adcecbd78a3630f39e",
+	"setup": "5c9f5347241a3461a0db8973e815cb35",
+	"schemas": [
+		{
+			"identifier": "lookup_ip/schema.py",
+			"hash": "3dfd8ad2ce205e47aba9040c0d759dc9"
+		},
+		{
+			"identifier": "connection/schema.py",
+			"hash": "4d3b14347c34fb8eb303d55ec79b7f7f"
+		}
+	]
+}
