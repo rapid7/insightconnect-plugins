@@ -524,6 +524,7 @@ Example output:
 
 # Version History
 
+* 2.0.4 - Fixed Assigned To filtering for names containing a single quote in `list_incidents` and `get_new_incidents` | SDK bump to 6.6.1
 * 2.0.3 - Allowing `NotMalicious` to be used in `determination` field for `update_incident`
 * 2.0.2 - Updating `update_incident` input values to correlate with documentation
 * 2.0.1 - Adding additional `determination` values | SDK bump to 6.2.6
