@@ -1,11 +1,11 @@
-import komand
+import insightconnect_plugin_runtime
 from .schema import LookupUserByEmailInput, LookupUserByEmailOutput, Input, Output, Component
 
 # Custom imports below
 import requests
 
 
-class LookupUserByEmail(komand.Action):
+class LookupUserByEmail(insightconnect_plugin_runtime.Action):
     def __init__(self):
         super(self.__class__, self).__init__(
             name="lookup_user_by_email",

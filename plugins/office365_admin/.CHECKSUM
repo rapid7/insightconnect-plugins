@@ -1,35 +1,35 @@
 {
-	"spec": "0627bfe05b7a52add2758c62a06b91c6",
-	"manifest": "e35e271b89cc04ade090aa0d013ff66d",
-	"setup": "6814d21aa81d454ec0523e6a2d7ee5aa",
+	"spec": "73a4d6043f6424c86a33fda4f11222bc",
+	"manifest": "36a0b6da6fc995f1c8da1e17d6d3b358",
+	"setup": "975512617b1c5aac27e12cff3741af71",
 	"schemas": [
 		{
 			"identifier": "add_user/schema.py",
-			"hash": "6b6cc34798861cac57ab21d1c814ea59"
+			"hash": "c0d8b646ea4665469330fc89dcd96e07"
 		},
 		{
 			"identifier": "assign_license_to_user/schema.py",
-			"hash": "cfb34f62d02ed4f1e683e7bba151f146"
+			"hash": "36e717c3f3f8fdcb732654b399f3dbdc"
 		},
 		{
 			"identifier": "delete_user/schema.py",
-			"hash": "519bcbce64ccc2196b06852c3211cb48"
+			"hash": "62c029a01f4ea599b0ae2eecb01ee101"
 		},
 		{
 			"identifier": "get_subscribed_skus/schema.py",
-			"hash": "da720e530f1940956c9c01cbef32a67e"
+			"hash": "aaddffc7dd0395080fe1c3c77f820df8"
 		},
 		{
 			"identifier": "lookup_user_by_email/schema.py",
-			"hash": "88b90ca2caaeeaed82ffb671a6ecfd0d"
+			"hash": "ea7cd806f2c657455cbed93b417cdaec"
 		},
 		{
 			"identifier": "update_usage_location/schema.py",
-			"hash": "bcc3a7fec86603ade64a66ce06fdf51f"
+			"hash": "295cdf8db08bbee79c89c5a9002c2b28"
 		},
 		{
 			"identifier": "connection/schema.py",
-			"hash": "12bc8a73ab7245d7f21e57f0159bdb4d"
+			"hash": "76d2f3f85062ea47b672fe529a839e6b"
 		}
 	]
 }

@@ -1,13 +1,13 @@
-import komand
+import insightconnect_plugin_runtime
 from .schema import AddUserInput, AddUserOutput, Input, Output, Component
 
 # Custom imports below
-from komand.exceptions import PluginException
+from insightconnect_plugin_runtime.exceptions import PluginException
 import requests
 import json
 
 
-class AddUser(komand.Action):
+class AddUser(insightconnect_plugin_runtime.Action):
     def __init__(self):
         super(self.__class__, self).__init__(
             name="add_user",
