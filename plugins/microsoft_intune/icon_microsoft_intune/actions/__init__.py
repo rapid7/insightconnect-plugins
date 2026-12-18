@@ -21,4 +21,3 @@ from .get_autopilot_device.action import GetAutopilotDevice
 from .delete_device_from_intune.action import DeleteDeviceFromIntune
 
 from .delete_device_from_autopilot.action import DeleteDeviceFromAutopilot
-
