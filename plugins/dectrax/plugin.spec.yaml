@@ -24,7 +24,7 @@ key_features:
 - Query interaction telemetry and targeted protocols for specific IPs
 - Download External Dynamic List (EDL) feeds for perimeter blocking
 requirements:
-- DECTRAX API URL (default: https://api.grid.dectrax.com) and API Key
+- "DECTRAX API URL (default: https://api.grid.dectrax.com) and API Key"
 troubleshooting:
 - "Ensure the DECTRAX API URL (e.g. https://api.grid.dectrax.com) is reachable from the InsightConnect orchestrator"
 - "Verify that the API Key is valid and has read permissions for threat intelligence endpoints"

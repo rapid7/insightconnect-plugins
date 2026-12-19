@@ -52,13 +52,18 @@ class QueryTelemetry(insightconnect_plugin_runtime.Action):
                 data=response.text,
             )
 
-        events = data.get("recent_events") if "recent_events" in data else data.get("events", [])
-        if events is None:
-            events = []
+        if "recent_events" not in data:
+            raise PluginException(
+                cause=f"Missing 'recent_events' key in DECTRAX API response (HTTP {response.status_code}).",
+                assistance="Expected /api/intel/ip/{ip} to return a JSON object containing a 'recent_events' list.",
+                data=response.text,
+            )
+
+        events = data["recent_events"]
         if not isinstance(events, list):
             raise PluginException(
-                cause=f"Unexpected events format in DECTRAX API response (HTTP {response.status_code}).",
-                assistance="Expected a list of telemetry events.",
+                cause=f"Unexpected 'recent_events' type in DECTRAX API response (HTTP {response.status_code}).",
+                assistance="Expected 'recent_events' to be a list of telemetry events.",
                 data=response.text,
             )
 

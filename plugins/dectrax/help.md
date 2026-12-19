@@ -10,7 +10,7 @@ DECTRAX is a cyber deception platform that deploys high-interaction decoys, hone
 
 # Requirements
 
-* {'DECTRAX API URL (default': 'https://api.grid.dectrax.com) and API Key'}
+* DECTRAX API URL (default: https://api.grid.dectrax.com) and API Key
 
 # Supported Product Versions
 

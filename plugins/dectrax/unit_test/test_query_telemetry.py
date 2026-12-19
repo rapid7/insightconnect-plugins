@@ -64,7 +64,7 @@ class TestQueryTelemetry(TestCase):
     def test_query_telemetry_empty_events_200(self, mock_get):
         mock_response = MagicMock()
         mock_response.status_code = 200
-        mock_response.json.return_value = {"success": True, "recent_events": None}
+        mock_response.json.return_value = {"success": True, "recent_events": []}
         mock_get.return_value = mock_response
 
         response = self.action.run({Input.IP: "192.0.2.1"})
@@ -76,6 +76,30 @@ class TestQueryTelemetry(TestCase):
                 Output.PROTOCOLS: [],
             },
         )
+
+    @patch("requests.get")
+    def test_query_telemetry_missing_recent_events_raises(self, mock_get):
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.text = '{"success": true, "threat_score": 85}'
+        mock_response.json.return_value = {"success": True, "threat_score": 85}
+        mock_get.return_value = mock_response
+
+        with self.assertRaises(PluginException) as ctx:
+            self.action.run({Input.IP: "198.51.100.24"})
+        self.assertEqual(ctx.exception.data, '{"success": true, "threat_score": 85}')
+
+    @patch("requests.get")
+    def test_query_telemetry_null_recent_events_raises(self, mock_get):
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.text = '{"success": true, "recent_events": null}'
+        mock_response.json.return_value = {"success": True, "recent_events": None}
+        mock_get.return_value = mock_response
+
+        with self.assertRaises(PluginException) as ctx:
+            self.action.run({Input.IP: "198.51.100.24"})
+        self.assertEqual(ctx.exception.data, '{"success": true, "recent_events": null}')
 
     @patch("requests.get")
     def test_query_telemetry_invalid_ip(self, mock_get):

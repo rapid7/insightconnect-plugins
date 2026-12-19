@@ -52,12 +52,66 @@ class TestGetAttackerIps(TestCase):
         )
         mock_get.assert_called_once_with(
             "https://api.grid.dectrax.com/api/attacks/recent",
-            params={"limit": 100},
+            params={"limit": 500},
             headers=self.connection.headers,
             verify=True,
             timeout=15,
         )
         self.assertEqual(mock_get.call_args.kwargs["headers"].get("Authorization"), "Bearer test-key")
+
+    @patch("requests.get")
+    def test_get_attacker_ips_limit_truncates_unique(self, mock_get):
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = {
+            "attacks": [
+                {"ip": "198.51.100.1", "protocol": "ssh"},
+                {"ip": "198.51.100.1", "protocol": "ssh"},
+                {"ip": "203.0.113.2", "protocol": "http"},
+                {"ip": "192.0.2.3", "protocol": "redis"},
+            ]
+        }
+        mock_get.return_value = mock_response
+
+        response = self.action.run({Input.LIMIT: 2})
+        self.assertEqual(
+            response,
+            {
+                Output.ATTACKERS: ["198.51.100.1", "203.0.113.2"],
+                Output.COUNT: 2,
+            },
+        )
+        mock_get.assert_called_once_with(
+            "https://api.grid.dectrax.com/api/attacks/recent",
+            params={"limit": 100},
+            headers=self.connection.headers,
+            verify=True,
+            timeout=15,
+        )
+
+    @patch("requests.get")
+    def test_get_attacker_ips_missing_attacks_key_raises(self, mock_get):
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.text = '{"unexpected": []}'
+        mock_response.json.return_value = {"unexpected": []}
+        mock_get.return_value = mock_response
+
+        with self.assertRaises(PluginException) as ctx:
+            self.action.run({Input.LIMIT: 10})
+        self.assertEqual(ctx.exception.data, '{"unexpected": []}')
+
+    @patch("requests.get")
+    def test_get_attacker_ips_list_body_raises(self, mock_get):
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.text = "[]"
+        mock_response.json.return_value = []
+        mock_get.return_value = mock_response
+
+        with self.assertRaises(PluginException) as ctx:
+            self.action.run({Input.LIMIT: 10})
+        self.assertEqual(ctx.exception.data, "[]")
 
     @patch("requests.get")
     def test_get_attacker_ips_non_200(self, mock_get):

@@ -25,7 +25,10 @@ class GetAttackerIps(insightconnect_plugin_runtime.Action):
         # END INPUT BINDING - DO NOT REMOVE
 
         url = f"{self.connection.base_url}/api/attacks/recent"
-        request_params = {"limit": limit} if limit else {}
+        # /api/attacks/recent limits raw events before IP deduplication; fetch extra events
+        # so deduplicating returns up to `limit` unique attacker IPs when duplicates exist.
+        fetch_limit = min(max(limit * 5, 100), 1000) if isinstance(limit, int) and limit > 0 else 100
+        request_params = {"limit": fetch_limit}
 
         data, response = request_get(
             url,
@@ -35,23 +38,18 @@ class GetAttackerIps(insightconnect_plugin_runtime.Action):
             status_error_assistance="Please verify API credentials and instance health.",
         )
 
-        if isinstance(data, dict):
-            raw_items = data.get("attacks") if "attacks" in data else data.get("attackers")
-            if raw_items is None:
-                raw_items = []
-        elif isinstance(data, list):
-            raw_items = data
-        else:
+        if not isinstance(data, dict) or "attacks" not in data:
             raise PluginException(
                 cause=f"Unexpected JSON structure from DECTRAX API (HTTP {response.status_code}).",
-                assistance="Expected a JSON object or list of recent attack events.",
+                assistance="Expected /api/attacks/recent to return a JSON object containing an 'attacks' list.",
                 data=response.text,
             )
 
+        raw_items = data["attacks"]
         if not isinstance(raw_items, list):
             raise PluginException(
-                cause=f"Unexpected attacker list type from DECTRAX API (HTTP {response.status_code}).",
-                assistance="Expected a list in the API response.",
+                cause=f"Unexpected 'attacks' type from DECTRAX API (HTTP {response.status_code}).",
+                assistance="Expected 'attacks' to be a list of attack events.",
                 data=response.text,
             )
 
