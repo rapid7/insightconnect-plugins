@@ -57,4 +57,12 @@ class Util:
             return MockResponse(429, "quota_exceeded.json.resp")
         if address == "198.51.100.2":
             return MockResponse(502, text="<html>Bad Gateway</html>")
+        if address == "198.51.100.3":
+            return MockResponse(402, "insufficient_credits.json.resp")
+        if address == "198.51.100.4":
+            return MockResponse(403, "blocked_ip.json.resp")
+        if address == "198.51.100.5":
+            return MockResponse(403, text="<html>Forbidden</html>")
+        if address == "1.1.1.1":
+            return MockResponse(200, "integer_coordinates.json.resp")
         return MockResponse(400, "invalid_ip.json.resp")

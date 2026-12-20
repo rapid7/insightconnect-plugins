@@ -65,10 +65,52 @@ class TestLookupIpAddress(TestCase):
         )
         self.assertIn("limit", context.exception.assistance)
 
+    def test_lookup_invalid_ip_assistance(self, mock_get):
+        with self.assertRaises(PluginException) as context:
+            self.action.run({"address": "not-an-ip"})
+        self.assertIn("valid IPv4 or IPv6 address", context.exception.assistance)
+        self.assertTrue(context.exception.data.startswith("HTTP 400: "))
+
+    def test_lookup_insufficient_credits(self, mock_get):
+        with self.assertRaises(PluginException) as context:
+            self.action.run({"address": "198.51.100.3"})
+        self.assertEqual("Insufficient credits.", context.exception.cause)
+        self.assertIn("credits", context.exception.assistance)
+        self.assertNotIn("valid IPv4 or IPv6 address", context.exception.assistance)
+        self.assertTrue(context.exception.data.startswith("HTTP 402: "))
+
+    def test_lookup_blocked_ip(self, mock_get):
+        with self.assertRaises(PluginException) as context:
+            self.action.run({"address": "198.51.100.4"})
+        self.assertEqual("Your IP address has been blocked from accessing this service.", context.exception.cause)
+        self.assertIn("blocked", context.exception.assistance)
+        self.assertNotIn("valid IPv4 or IPv6 address", context.exception.assistance)
+        self.assertTrue(context.exception.data.startswith("HTTP 403: "))
+
+    def test_lookup_invalid_key_data(self, mock_get):
+        action = Util.default_connector(LookupIpAddress(), api_key="BADKEY")
+        with self.assertRaises(PluginException) as context:
+            action.run({"address": "8.8.8.8"})
+        self.assertTrue(context.exception.data.startswith("HTTP 401: "))
+        self.assertIn("Invalid API key.", context.exception.data)
+
     def test_lookup_server_error(self, mock_get):
         with self.assertRaises(PluginException) as context:
             self.action.run({"address": "198.51.100.2"})
         self.assertEqual(PluginException.causes[PluginException.Preset.SERVER_ERROR], context.exception.cause)
+        self.assertEqual("HTTP 502: <html>Bad Gateway</html>", context.exception.data)
+
+    def test_lookup_non_json_forbidden(self, mock_get):
+        with self.assertRaises(PluginException) as context:
+            self.action.run({"address": "198.51.100.5"})
+        self.assertEqual(PluginException.causes[PluginException.Preset.INVALID_JSON], context.exception.cause)
+        self.assertEqual("HTTP 403: <html>Forbidden</html>", context.exception.data)
+
+    def test_lookup_integer_coordinates(self, mock_get):
+        actual = self.action.run({"address": "1.1.1.1"})
+        self.assertEqual(-27, actual["latitude"])
+        self.assertEqual(153, actual["longitude"])
+        validate(actual, self.action.output.schema)
 
 
 class TestLookupIpAddressNetwork(TestCase):

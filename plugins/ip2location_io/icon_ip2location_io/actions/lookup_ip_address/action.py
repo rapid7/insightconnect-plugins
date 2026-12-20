@@ -39,8 +39,5 @@ class LookupIpAddress(insightconnect_plugin_runtime.Action):
         self.logger.info("Looking up %s", address)
         response = self.connection.client.lookup(address)
         output = {field: response.get(field) for field in FIELDS}
-        for field in (Output.LATITUDE, Output.LONGITUDE):
-            if isinstance(output.get(field), int):
-                output[field] = float(output[field])
         output[Output.RESPONSE] = response
         return clean(output)

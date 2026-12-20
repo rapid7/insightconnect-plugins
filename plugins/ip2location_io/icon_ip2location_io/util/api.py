@@ -5,6 +5,18 @@ API_URL = "https://api.ip2location.io/"
 TIMEOUT = 30
 USER_AGENT = "rapid7-insightconnect-ip2location_io/1.0.0"
 
+# Assistance picked by HTTP status, following the IP2Location.io error code table.
+ASSISTANCE_BY_STATUS = {
+    400: "Check that the input is a valid IPv4 or IPv6 address.",
+    401: "Check the API key in your IP2Location.io dashboard, or leave it empty to look up keyless.",
+    402: "The IP2Location.io account does not have enough credits. Check the credit balance in your IP2Location.io dashboard.",
+    403: "The IP address this plugin runs from has been blocked from accessing the IP2Location.io service.",
+    429: "The keyless daily limit or the monthly limit of a Free plan key is used up. "
+    "Try again after it resets, or use an API key with a higher limit.",
+    500: "The IP2Location.io API reported an internal server error. Try again later.",
+}
+DEFAULT_ASSISTANCE = "Check the error returned by the IP2Location.io API and try again."
+
 
 class IP2LocationIOAPI:
     def __init__(self, api_key: str, logger):
@@ -28,28 +40,17 @@ class IP2LocationIOAPI:
 
         body = self._parse_json(response)
         error_message = self._error_message(body)
+        status = response.status_code
 
-        if response.status_code == 401:
+        if status in (401, 429) or error_message:
+            default_cause = {401: "Invalid API key.", 429: "The lookup limit was reached."}.get(status)
             raise PluginException(
-                cause=error_message or "Invalid API key.",
-                assistance="Check the API key in your IP2Location.io dashboard, or leave it empty to look up keyless.",
-                data=response.text,
+                cause=error_message or default_cause or f"The IP2Location.io API returned HTTP {status}.",
+                assistance=ASSISTANCE_BY_STATUS.get(status, DEFAULT_ASSISTANCE),
+                data=self._error_data(response),
             )
-        if response.status_code == 429:
-            raise PluginException(
-                cause=error_message or "The lookup limit was reached.",
-                assistance="The keyless daily limit or the monthly limit of a Free plan key is used up. "
-                "Try again after it resets, or use an API key with a higher limit.",
-                data=response.text,
-            )
-        if error_message:
-            raise PluginException(
-                cause=error_message,
-                assistance="Check that the input is a valid IPv4 or IPv6 address.",
-                data=response.text,
-            )
-        if response.status_code >= 400 or not isinstance(body, dict):
-            raise PluginException(preset=PluginException.Preset.UNKNOWN, data=response.text)
+        if status >= 400 or not isinstance(body, dict):
+            raise PluginException(preset=PluginException.Preset.UNKNOWN, data=self._error_data(response))
         return body
 
     @staticmethod
@@ -57,9 +58,17 @@ class IP2LocationIOAPI:
         try:
             return response.json()
         except ValueError:
-            if response.status_code >= 500:
-                raise PluginException(preset=PluginException.Preset.SERVER_ERROR, data=response.text)
-            raise PluginException(preset=PluginException.Preset.INVALID_JSON, data=response.text)
+            preset = (
+                PluginException.Preset.SERVER_ERROR
+                if response.status_code >= 500
+                else PluginException.Preset.INVALID_JSON
+            )
+            raise PluginException(preset=preset, data=IP2LocationIOAPI._error_data(response))
+
+    @staticmethod
+    def _error_data(response) -> str:
+        # Keep the HTTP status next to the body, so a 403 or 502 from a proxy can be told apart.
+        return f"HTTP {response.status_code}: {response.text}"
 
     @staticmethod
     def _error_message(body) -> str:
