@@ -1,0 +1,142 @@
+plugin_spec_version: v2
+extension: plugin
+products: [insightconnect]
+name: ip2location_io
+title: IP2Location.io
+description: Look up the geolocation and network details of an IPv4 or IPv6 address with the [IP2Location.io](https://www.ip2location.io) API
+version: 1.0.0
+connection_version: 1
+vendor: ip2location
+support: community
+status: []
+supported_versions: [IP2Location.io API 2026-12-17]
+sdk:
+  type: slim
+  version: 6.6.1
+  user: nobody
+key_features:
+- Look up an IPv4 or IPv6 address to get its country, region, city, coordinates, ZIP code, time zone, ASN and AS name
+- Check whether an address is a public proxy, a web proxy or a Tor exit node with the `is_proxy` flag
+requirements:
+- An IP2Location.io API key is optional. Without one, lookups are keyless and limited to 1,000 a day. A free key from [IP2Location.io](https://www.ip2location.io/sign-up) allows 50,000 lookups a month
+troubleshooting:
+- An invalid API key fails with a 401 error. Check the key in your IP2Location.io dashboard, or leave the key empty to look up keyless
+- When the keyless limit of 1,000 lookups a day, or the 50,000 monthly lookups of a Free plan key, is used up, the API answers with a 429 error and the action fails until the limit resets
+- On the free plan, `time_zone` is a UTC offset such as `-08:00`, and `is_proxy` covers public proxies, web proxies and Tor exit nodes. The `response` output holds every field the API returned, which depends on the plan behind the key
+version_history:
+- '1.0.0 - Initial plugin - Actions: `Lookup IP Address`'
+links:
+- '[IP2Location.io](https://www.ip2location.io)'
+references:
+- '[IP2Location.io API documentation](https://www.ip2location.io/ip2location-documentation)'
+resources:
+  source_url: https://github.com/rapid7/insightconnect-plugins/tree/master/plugins/ip2location_io
+  license_url: https://github.com/rapid7/insightconnect-plugins/blob/master/LICENSE
+  vendor_url: https://www.ip2location.io
+tags:
+- ip
+- geoip
+- geolocation
+- asn
+- proxy
+hub_tags:
+  use_cases: [data_enrichment, threat_detection_and_response]
+  keywords: [ip_address, geoip, enrichment, network]
+  features: []
+connection:
+  api_key:
+    title: API Key
+    description: IP2Location.io API key. Leave empty to look up keyless, which allows 1,000 lookups a day
+    type: credential_secret_key
+    required: false
+    example: 9de5069c5afe602b2ea0a04b66beb2c0
+actions:
+  lookup_ip_address:
+    title: Lookup IP Address
+    description: Look up the geolocation and network details of an IPv4 or IPv6 address
+    input:
+      address:
+        title: IP Address
+        description: IPv4 or IPv6 address to look up
+        type: string
+        required: true
+        example: 8.8.8.8
+    output:
+      ip:
+        title: IP Address
+        description: The IP address that was looked up
+        type: string
+        required: false
+        example: 8.8.8.8
+      country_code:
+        title: Country Code
+        description: Two-letter ISO 3166 country code
+        type: string
+        required: false
+        example: US
+      country_name:
+        title: Country Name
+        description: Country name
+        type: string
+        required: false
+        example: United States of America
+      region_name:
+        title: Region Name
+        description: Region or state name
+        type: string
+        required: false
+        example: California
+      city_name:
+        title: City Name
+        description: City name
+        type: string
+        required: false
+        example: Mountain View
+      latitude:
+        title: Latitude
+        description: Latitude of the city
+        type: float
+        required: false
+        example: 37.38605
+      longitude:
+        title: Longitude
+        description: Longitude of the city
+        type: float
+        required: false
+        example: -122.08385
+      zip_code:
+        title: ZIP Code
+        description: ZIP or postal code
+        type: string
+        required: false
+        example: "94043"
+      time_zone:
+        title: Time Zone
+        description: Time zone as a UTC offset, such as -08:00
+        type: string
+        required: false
+        example: "-08:00"
+      asn:
+        title: ASN
+        description: Autonomous system number
+        type: string
+        required: false
+        example: "15169"
+      as:
+        title: AS Name
+        description: Autonomous system name
+        type: string
+        required: false
+        example: Google LLC
+      is_proxy:
+        title: Is Proxy
+        description: Whether the address is a proxy. On the free plan this covers public proxies, web proxies and Tor exit nodes
+        type: boolean
+        required: false
+        example: false
+      response:
+        title: Response
+        description: Every field the API returned for the address, which depends on the plan behind the API key
+        type: object
+        required: false
+        example: {"ip": "8.8.8.8", "country_code": "US", "country_name": "United States of America", "region_name": "California", "city_name": "Mountain View", "latitude": 37.38605, "longitude": -122.08385, "zip_code": "94043", "time_zone": "-08:00", "asn": "15169", "as": "Google LLC", "is_proxy": false}
