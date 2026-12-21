@@ -42,7 +42,7 @@ def graph_reply(**kwargs: str) -> MagicMock:
     # Answer the lookups the group action makes, and accept the final delete
     url = kwargs["url"]
     if url.endswith("/groups"):
-        return response(200, {"value": [{"id": "group_id"}]})
+        return response(200, {"value": [{"id": "group_id", "displayName": "group"}]})
     if "/users/" in url:
         return response(200, {"id": "user_id", "accountEnabled": True})
     return response(204)

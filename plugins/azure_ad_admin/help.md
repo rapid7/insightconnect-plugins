@@ -1230,7 +1230,7 @@ Example output:
 
 # Version History
 
-* 6.1.0 - New optional `Tenant Override` input on all actions and `Allowed Tenants` connection input for multitenant app registrations | Removed the tenant from Graph URLs | Guest user IDs containing `#EXT#` are now encoded as a single path segment | Added request timeouts | Updated SDK to the latest version (6.6.1)
+* 6.1.0 - New optional `Tenant Override` input on all actions and `Allowed Tenants` connection input for multitenant app registrations | Removed the tenant from Graph URLs | Guest user IDs containing `#EXT#` are now encoded as a single path segment | Added request timeouts | `Add User to Group` and `Remove User from Group`: Fixed group lookups for names containing a single quote; a group is used only when its name matches the input | Updated SDK to the latest version (6.6.1)
 * 6.0.1 - `List Group Members`: Added pagination to return all group members | Updated SDK to the latest version (6.6.0)
 * 6.0.0 - `Get User Info`: Fixed output validation error when manager has `employeeOrgData` populated with `costCenter` or `division`
 * 5.1.0 - Renamed plugin to Microsoft Entra ID Admin | New action Get User Memberships. | Updated SDK to the latest version (6.5.1)
