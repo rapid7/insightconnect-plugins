@@ -6,7 +6,7 @@ from sys import argv
 
 Name = "Office365 Admin"
 Vendor = "rapid7"
-Version = "1.4.0"
+Version = "1.4.1"
 Description = "Administrate and manage Office 365 users and licenses"
 
 
