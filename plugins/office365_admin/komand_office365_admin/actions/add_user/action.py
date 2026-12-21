@@ -32,7 +32,7 @@ class AddUser(insightconnect_plugin_runtime.Action):
         }
 
         base_url = "https://graph.microsoft.com/beta/users"
-        headers = {"Authorization": "Bearer %s" % token, "Content-Type": "application/json"}
+        headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
         body = {
             "accountEnabled": account_enabled,
             "displayName": display_name,
@@ -45,11 +45,12 @@ class AddUser(insightconnect_plugin_runtime.Action):
         body = json.dumps(body)
 
         try:
-            response = requests.post(base_url, headers=headers, data=body)
-        except requests.HTTPError:
+            response = requests.post(base_url, headers=headers, data=body, timeout=60)
+        except requests.RequestException as error:
+            # The body carries the new user's password, so it stays out of the error
             raise PluginException(
-                "There was an issue with the Add User request. Double-check the request body:",
-                data=body,
+                cause="There was an issue with the Add User request.",
+                data=str(error),
             )
 
         if response.status_code == 201:

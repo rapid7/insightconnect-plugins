@@ -20,20 +20,20 @@ class UpdateUsageLocation(insightconnect_plugin_runtime.Action):
         location = params.get(Input.LOCATION)
         token = self.connection.access_token
 
-        base_url = "https://graph.microsoft.com/v1.0/users/%s" % user_principal_name
+        base_url = f"https://graph.microsoft.com/v1.0/users/{user_principal_name}"
         headers = {
-            "Authorization": "Bearer %s" % token,
+            "Authorization": f"Bearer {token}",
             "Content-Type": "application/json",
         }
 
         body = {"usageLocation": location}
 
         try:
-            response = requests.patch(base_url, json=body, headers=headers)
-        except requests.HTTPError:
+            response = requests.patch(base_url, json=body, headers=headers, timeout=60)
+        except requests.RequestException as error:
             raise PluginException(
                 cause=f"There was an issue updating the user's location. Double-check the user name: {user_principal_name}",
-                data=response.text,
+                data=str(error),
             )
         if response.status_code == 204:
             return {Output.SUCCESS: True}

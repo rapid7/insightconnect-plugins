@@ -16,7 +16,7 @@ class Connection(insightconnect_plugin_runtime.Connection):
         app_id = params.get("app_id")
         app_secret = params.get("app_secret").get("token")
 
-        base_url = "https://login.microsoftonline.com/%s/oauth2/token" % tenant_id
+        base_url = f"https://login.microsoftonline.com/{tenant_id}/oauth2/token"
         resource_url = "https://graph.microsoft.com"
         grant_type = "client_credentials"
         scope = resource_url + "/" + grant_type
@@ -30,7 +30,7 @@ class Connection(insightconnect_plugin_runtime.Connection):
 
         self.logger.info("Connect: Connecting...")
 
-        response = requests.post(base_url, data=body)
+        response = requests.post(base_url, data=body, timeout=60)
 
         if response.status_code in range(400, 499):
             raise ConnectionTestException(

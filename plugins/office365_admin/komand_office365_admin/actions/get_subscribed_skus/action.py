@@ -15,23 +15,23 @@ class GetSubscribedSkus(insightconnect_plugin_runtime.Action):
             output=GetSubscribedSkusOutput(),
         )
 
-    def run(self, params={}):
+    def run(self, params={}):  # pylint: disable=unused-argument
         token = self.connection.access_token
 
         base_url = "https://graph.microsoft.com/v1.0/subscribedSkus/"
-        headers = {"Authorization": "Bearer %s" % token}
+        headers = {"Authorization": f"Bearer {token}"}
 
         try:
-            response = requests.get(base_url, headers=headers)
-        except requests.HTTPError:
+            response = requests.get(base_url, headers=headers, timeout=60)
+        except requests.RequestException as error:
             raise PluginException(
-                cause=f"There was an issue with the Get Subscribed SKUs user request. Double-check the username: {user_principal_name}",
-                data=response.text,
+                cause="There was an issue with the Get Subscribed SKUs request.",
+                data=str(error),
             )
         if response.status_code == 200:
             return {Output.SKU_ITEM: response.json()["value"]}
         else:
-            PluginException(
+            raise PluginException(
                 cause=f"The response from Office365 indicated something went wrong: {response.status_code}",
                 data=response.text,
             )
