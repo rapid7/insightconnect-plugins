@@ -1,7 +1,7 @@
 {
-	"spec": "dfccdc3dc2e4b363c470fbea4b283e21",
-	"manifest": "53a760355846dd9bcc15863ea81b2f88",
-	"setup": "97c1cd179d4b74fda13079f6eb8ca3ac",
+	"spec": "46dbf7529a38771f19c24f679eb465c9",
+	"manifest": "39c3a03cf30b8263c9d2809d85271868",
+	"setup": "63c8ec6f16f8c1c29aa17c523217acd7",
 	"schemas": [
 		{
 			"identifier": "antivirus_scan/schema.py",

@@ -65,6 +65,12 @@ class TestManageDevice(TestCase):
                 "Search criteria 'ac222ffe-222a-22a1-bbf2-e2222457e464b' returned too many results. Results returned: 2.",
                 "Check if the provided input is correct and try again.",
             ],
+            [
+                "device_does_not_match_input",
+                Util.read_file_to_dict("inputs/manage_device_mismatch.json.inp"),
+                "The managed device returned for 'OTHER-PC' does not match the input.",
+                "Check if the provided input is correct and try again.",
+            ],
         ]
     )
     def test_manage_device_raise_exception(self, mock_request, test_name, input_params, cause, assistance):
@@ -72,3 +78,4 @@ class TestManageDevice(TestCase):
             self.action.run(input_params)
         self.assertEqual(error.exception.cause, cause)
         self.assertEqual(error.exception.assistance, assistance)
+        self.assertNotIn("POST", [call.args[0] for call in mock_request.call_args_list])

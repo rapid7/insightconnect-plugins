@@ -4,8 +4,27 @@ products: [insightconnect]
 name: microsoft_intune
 title: Microsoft Intune
 description: Microsoft cloud-based management solution that provides for mobile device and operating system management
-version: 3.0.0
+version: 3.0.1
 connection_version: 3
+key_features:
+  - Initiate a Windows Defender Antivirus scan on a machine
+  - Get information about the device
+  - Get information about the Autopilot device
+  - Get information about managed applications
+  - Search for devices by ID, name or email
+  - Run a quick or full scan of the device
+  - Delete the device from Autopilot and Intune
+  - Reboot, sync or wipe the device
+requirements:
+  - Azure credentials
+  - Client ID, Client Secret and Tenant ID
+  - "An Azure Active Directory application with the following Microsoft Graph Delegated Permissions under DeviceManagementManagedDevices:
+      \n\t* DeviceManagementManagedDevices.PrivilegedOperations.All
+      \n\t* DeviceManagementManagedDevices.Read.All
+      \n\t* DeviceManagementManagedDevices.ReadWrite.All
+      \n\t* DeviceManagementServiceConfig.Read.All
+      \n\nThese API Permissions require administrator consent. Create a new secret and copy and paste the secret value into the connection. Copy and paste the 'Application (client) ID' and 'Directory (tenant) ID' (from the Overview tab) into the connection.
+      \n\nFor detailed instructions refer to [Microsoft Documentation](https://docs.microsoft.com/en-us/azure/active-directory/develop/howto-create-service-principal-portal). If you are using the `Client` authentication type, see [Microsoft Access without a user](https://learn.microsoft.com/en-us/graph/auth-v2-service)"
 vendor: rapid7
 support: rapid7
 cloud_ready: true
@@ -26,8 +45,22 @@ hub_tags:
   features: []
 sdk:
   type: slim
-  version: 5
+  version: 6.6.1
   user: nobody
+version_history:
+  - "3.0.1 - Fixed device lookups for values containing a single quote | `Wipe`, `Manage Device` and `Antivirus Scan`: Act only on a device whose ID, user ID, name, email address or user principal name matches the input | SDK bump to 6.6.1"
+  - "3.0.0 - Connection: Added `client_credentials` authentication type"
+  - "2.0.0 - Add new actions Get Device, Get Autopilot Device, Full Scan, Quick Scan, Delete Device from Intune, Delete Device from Autopilot | Change `client_secret` input type in connection | Remove `url` input from connection | Code refactor"
+  - "1.3.0 - Add new action Get Managed Apps"
+  - "1.2.2 - Add `docs_url` to plugin spec with link to [plugin setup guide](https://docs.rapid7.com/insightconnect/microsoft-intune/)"
+  - "1.2.1 - Improve e-mail search in Search Devices action by performing an extended all device search for  `emailAddress` and `userPrincipalName` when email is not found"
+  - "1.2.0 - Add new action Manage Device"
+  - "1.1.0 - Add new actions Search Devices and Wipe"
+  - "1.0.0 - Initial plugin creation, action Antivirus Scan added"
+links:
+  - "[Microsoft Intune](https://docs.microsoft.com/en-us/graph/)"
+references:
+  - "[Microsoft Intune](https://docs.microsoft.com/en-us/graph/)"
 types:
   value:
     "@odata.type":
@@ -873,7 +906,44 @@ actions:
         description: Devices details
         required: false
         type: "[]device"
-        example: []
+        example: [
+            {
+              "complianceGracePeriodExpirationDateTime": "9999-12-31T23:59:59Z",
+              "deviceEnrollmentType": "windowsAzureADJoin",
+              "id": "547a48e3-0942-4888-acf1-a92b7fb19ef9",
+              "manufacturer": "innotek GmbH",
+              "lastSyncDateTime": "2020-06-13T20:00:23Z",
+              "userId": "ac785ffe-530a-45a1-bbf4-e275457e464b",
+              "easActivationDateTime": "0001-01-01T00:00:00Z",
+              "enrolledDateTime": "2020-06-12T13:52:38Z",
+              "exchangeAccessState": "none",
+              "isSupervised": false,
+              "operatingSystem": "Windows",
+              "serialNumber": "0",
+              "totalStorageSpaceInBytes": 135996112896,
+              "deviceCategoryDisplayName": "Unknown",
+              "deviceName": "DESKTOP-8SGGSQ9",
+              "emailAddress": "user@example.com",
+              "managedDeviceName": "user1_Windows_6/12/2020_1:52 PM",
+              "managementAgent": "mdm",
+              "freeStorageSpaceInBytes": 115349651456,
+              "jailBroken": "Unknown",
+              "azureADRegistered": false,
+              "complianceState": "compliant",
+              "model": "VirtualBox",
+              "osVersion": "10.0.18363.836",
+              "partnerReportedThreatState": "unknown",
+              "userPrincipalName": "user@example.com",
+              "isEncrypted": false,
+              "azureADDeviceId": "4302106f-1d7b-49d6-9f7f-f43fecba007b",
+              "easActivated": false,
+              "exchangeAccessStateReason": "none",
+              "exchangeLastSuccessfulSyncDateTime": "0001-01-01T00:00:00Z",
+              "userDisplayName": "User1",
+              "deviceRegistrationState": "registered",
+              "managedDeviceOwnerType": "company"
+            }
+          ]
   get_device:
     title: Get Device
     description: Get information about the device
@@ -890,7 +960,68 @@ actions:
         description: Information about the device
         required: false
         type: device
-        example: {}
+        example: {
+            "id": "9e8fd111-6c41-1111-85b9-11395662e111",
+            "userId": "9de5069c-5afe-602b-2ea0-a04b66beb2c0",
+            "deviceName": "INTUNE-W10-C",
+            "managedDeviceOwnerType": "personal",
+            "enrolledDateTime": "2021-06-24T00:37:04.5885438Z",
+            "lastSyncDateTime": "2023-08-23T09:05:10.1997623Z",
+            "operatingSystem": "Windows",
+            "complianceState": "compliant",
+            "jailBroken": "Unknown",
+            "managementAgent": "mdm",
+            "osVersion": "10.0.19044.3084",
+            "easActivated": true,
+            "easDeviceId": "FD80418A34D1234567E08E82604E1111",
+            "easActivationDateTime": "2021-06-24T08:37:10.2303995Z",
+            "azureADRegistered": true,
+            "deviceEnrollmentType": "userEnrollment",
+            "emailDddress": "user@example.com",
+            "azureADDeviceId": "9de5069c-5afe-602b-2ea0-a04b66beb2c0",
+            "deviceRegistrationState": "registered",
+            "isSupervised": false,
+            "exchangeLastSuccessfulSyncDateTime": "0001-01-01T00:00:00Z",
+            "exchangeAccessState": "none",
+            "exchangeAccessStateReason": "none",
+            "isEncrypted": false,
+            "userPrincipalName": "user@example.com",
+            "model": "VMware Virtual Platform",
+            "manufacturer": "VMware, Inc.",
+            "complianceGracePeriodExpirationDateTime": "9999-12-31T23:59:59.9999999Z",
+            "serialNumber": "VMware-42146feae7654321-123456304825cc11",
+            "userDisplayName": "Example User",
+            "totalStorageSpaceInBytes": 33773584384,
+            "freeStorageSpaceInBytes": 1660944384,
+            "partnerReportedThreatState": "unknown",
+            "managementCertificateExpirationDate": "2024-02-13T19:33:06Z",
+            "ethernetMacAddress": "005056949D3E",
+            "physicalMemoryInBytes": 0,
+            "deviceActionResults": [
+              {
+                "actionName": "windowsDefenderUpdateSignatures",
+                "actionState": "done",
+                "startDateTime": "2022-04-26T13:19:45.3008934Z",
+                "lastUpdatedDateTime": "2022-04-26T13:25:27Z"
+              },
+              {
+                "@odata.type": "#microsoft.graph.windowsDefenderScanActionResult",
+                "actionName": "windowsDefenderScan",
+                "actionState": "done",
+                "startDateTime": "2023-08-23T08:20:27.9731659Z",
+                "lastUpdatedDateTime": "2023-08-23T09:04:07Z",
+                "scanType": "Full Scan"
+              },
+              {
+                "@odata.type": "#microsoft.graph.windowsDefenderScanActionResult",
+                "actionName": "windowsDefenderScan",
+                "actionState": "done",
+                "startDateTime": "2023-08-23T08:21:02.3882789Z",
+                "lastUpdatedDateTime": "2023-08-23T09:04:07Z",
+                "scanType": "Quick scan"
+              }
+            ]
+          }
   quick_scan:
     title: Quick Scan
     description: Perform a quick scan of the device
@@ -1020,7 +1151,33 @@ actions:
         description: Application details
         type: "[]value"
         required: false
-        example: []
+        example: [
+            {
+              "publisher": "Adobe Inc.",
+              "appAvailability": "lineOfBusiness",
+              "appStoreUrl": "https://play.google.com/store/apps/details?id=com....",
+              "createdDateTime": "2020-11-20T14:51:29.9832609Z",
+              "description": "Adobe Acrobat Reader is the most reliable, free gl...",
+              "displayName": "Adobe Acrobat Reader",
+              "id": "af6040ed-efe0-494c-89ed-89880989674c",
+              "isFeatured": false,
+              "publishingState": "published",
+              "@odata.type": "#microsoft.graph.managedAndroidStoreApp",
+              "minimumSupportedOperatingSystem": {
+                "v4_1": false,
+                "v4_2": false,
+                "v4_3": false,
+                "v4_4": true,
+                "v5_0": false,
+                "v5_1": false,
+                "v4_0": false,
+                "v4_0_3": false
+              },
+              "lastModifiedDateTime": "2020-11-20T14:51:29.9832609Z",
+              "version": "da13c2e2-b4b4-419c-a223-af043e69c799",
+              "packageId": "com.adobe.reader"
+            }
+          ]
   get_autopilot_device:
     title: Get Autopilot Device
     description: Get information about the Autopilot device
@@ -1037,7 +1194,25 @@ actions:
         description: Information about the autopilot device
         required: false
         type: autopilotDevice
-        example: {}
+        example: {
+            "id": "9e8fd111-6c41-1111-85b9-11395662e111",
+            "group_tag": "example-tag",
+            "purchase_order_identifier": "9de5069c-5afe-602b-2ea0-a04b66beb2c0",
+            "serial_number": "A1B2C3D4",
+            "product_key": "9de5069c-5afe-602b-2ea0-a04b66beb2c0",
+            "manufacturer": "Example Manufacturer",
+            "model": "Example Model",
+            "last_contacted_date_time": "2021-06-24T00:37:04.5885438Z",
+            "enrollment_state": "notContacted",
+            "addressable_user_name": "user@example.com",
+            "user_principal_name": "Example Name",
+            "resource_name": "Example Resource Name",
+            "sku_number": "ABCD1234",
+            "system_family": "EXAMPLE_FAMILY",
+            "azure_active_directory_device_id": "9de5069c-5afe-602b-2ea0-a04b66beb2c0",
+            "managed_device_id": "9de5069c-5afe-602b-2ea0-a04b66beb2c0",
+            "display_name": "Example Name"
+          }
   delete_device_from_intune:
     title: Delete Device from Intune
     description: Delete the managed device from Intune

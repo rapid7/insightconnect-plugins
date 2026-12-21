@@ -1,10 +1,10 @@
 # Description
 
-[Microsoft Intune](https://www.microsoft.com/en-us/microsoft-365/enterprise-mobility-security/microsoft-intune) is a Microsoft cloud-based management solution that provides for mobile device and operating system management.
+Microsoft cloud-based management solution that provides for mobile device and operating system management
 
 # Key Features
 
-* Initiate a Windows Defender Antivirus scan on a machine.
+* Initiate a Windows Defender Antivirus scan on a machine
 * Get information about the device
 * Get information about the Autopilot device
 * Get information about managed applications
@@ -17,51 +17,44 @@
 
 * Azure credentials
 * Client ID, Client Secret and Tenant ID
+* An Azure Active Directory application with the following Microsoft Graph Delegated Permissions under DeviceManagementManagedDevices: 
+	* DeviceManagementManagedDevices.PrivilegedOperations.All 
+	* DeviceManagementManagedDevices.Read.All 
+	* DeviceManagementManagedDevices.ReadWrite.All 
+	* DeviceManagementServiceConfig.Read.All 
+
+These API Permissions require administrator consent. Create a new secret and copy and paste the secret value into the connection. Copy and paste the 'Application (client) ID' and 'Directory (tenant) ID' (from the Overview tab) into the connection. 
+
+For detailed instructions refer to [Microsoft Documentation](https://docs.microsoft.com/en-us/azure/active-directory/develop/howto-create-service-principal-portal). If you are using the `Client` authentication type, see [Microsoft Access without a user](https://learn.microsoft.com/en-us/graph/auth-v2-service)
 
 # Supported Product Versions
-  
+
 * Microsoft Graph REST API v1.0 2023-08-29
 
 # Documentation
 
 ## Setup
 
-1. Create an Azure Active Directory application.
-2. Assign the following API Permissions to the application:
-    * Within Microsoft Graph select Delegated Permissions and pick below permissions under DeviceManagementManagedDevices:
-        * DeviceManagementManagedDevices.PrivilegedOperations.All
-        * DeviceManagementManagedDevices.Read.All
-        * DeviceManagementManagedDevices.ReadWrite.All
-        * DeviceManagementServiceConfig.Read.All
-    * Please note, these API Permissions require administrator consent.
-3. Create a new secret and copy and paste the secret value into the connection.
-4. Copy and paste the 'Application (client) ID' and 'Directory (tenant) ID' (from the Overview tab) into the connection.
+The connection configuration accepts the following parameters:  
 
-For detailed instructions refer to [Microsoft Documentation](https://docs.microsoft.com/en-us/azure/active-directory/develop/howto-create-service-principal-portal).
-If you are using `Client` authentication type, there is detailed instructions: [Microsoft Access without a user](https://learn.microsoft.com/en-us/graph/auth-v2-service)
+|Name|Type|Default|Required|Description|Enum|Example|Placeholder|Tooltip|
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+|authentication_type|string|Username-Password|False|Type of authentication flow|["Username-Password", "Client-Credentials"]|Username-Password|None|None|
+|clientId|string|None|True|Client ID, also called Application ID|None|a74dfb10-i33o-44e1-ba87-5fn2bb4e6b4d|None|None|
+|clientSecret|credential_secret_key|None|True|Client secret key|None|kQDFcZoJYmxJpiS1x7rdyleyNFwhvLgcOZCkYG+5=|None|None|
+|credentials|credential_username_password|None|False|E-mail address and password|None|{"username": "user@example.com", "password": "mypassword"}|None|None|
+|tenantId|string|None|True|Tenant ID can be found in Active Directory|None|3a522933-ae5e-2b63-96ab-3c004b4f7f10|None|None|
 
-The connection configuration accepts the following parameters:
-
-|Name|Type|Default|Required|Description|Enum|Example|
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-|authentication_type|string|Username-Password|False|Type of authentication flow|['Username-Password', 'Client-Credentials']|Username-Password|
-|clientId|string|None|True|Client ID, also called Application ID|None|a74dfb10-i33o-44e1-ba87-5fn2bb4e6b4d|
-|clientSecret|credential_secret_key|None|True|Client secret key|None|kQDFcZoJYmxJpiS1x7rdyleyNFwhvLgcOZCkYG+5=|
-|credentials|credential_username_password|None|False|E-mail address and password|None|{"username": "user@example.com", "password": "mypassword"}|
-|tenantId|string|None|True|Tenant ID can be found in Active Directory|None|3a522933-ae5e-2b63-96ab-3c004b4f7f10|
-  
 Example input:
 
 ```
 {
   "authentication_type": "Username-Password",
   "clientId": "a74dfb10-i33o-44e1-ba87-5fn2bb4e6b4d",
-  "clientSecret": {
-    "secretKey": "kQDFcZoJYmxJpiS1x7rdyleyNFwhvLgcOZCkYG+5="
-  },
+  "clientSecret": "kQDFcZoJYmxJpiS1x7rdyleyNFwhvLgcOZCkYG+5=",
   "credentials": {
-    "username": "user@example.com",
-    "password": "mypassword"
+    "password": "mypassword",
+    "username": "user@example.com"
   },
   "tenantId": "3a522933-ae5e-2b63-96ab-3c004b4f7f10"
 }
@@ -73,15 +66,15 @@ Example input:
 
 
 #### Antivirus Scan
-  
+
 This action is used to initiate a Windows Defender Antivirus scan on a machine
 
 ##### Input
 
-|Name|Type|Default|Required|Description|Enum|Example|
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-|device|string|None|True|Search devices by device name, user ID, email address, or device ID|None|547a48e3-0942-4888-acf1-a92b7fb19ef9|
-|update|boolean|False|False|If true the action updates Antivirus Signatures before scan|None|True|
+|Name|Type|Default|Required|Description|Enum|Example|Placeholder|Tooltip|
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+|device|string|None|True|Search devices by device name, user ID, email address, or device ID|None|547a48e3-0942-4888-acf1-a92b7fb19ef9|None|None|
+|update|boolean|False|False|If true the action updates Antivirus Signatures before scan|None|True|None|None|
   
 Example input:
 
@@ -107,14 +100,14 @@ Example output:
 ```
 
 #### Delete Device from Autopilot
-  
+
 This action is used to delete the device from Autopilot
 
 ##### Input
 
-|Name|Type|Default|Required|Description|Enum|Example|
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-|deviceId|string|None|True|ID of the device|None|9e8fd111-6c41-1111-85b9-11395662e111|
+|Name|Type|Default|Required|Description|Enum|Example|Placeholder|Tooltip|
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+|deviceId|string|None|True|ID of the device|None|9e8fd111-6c41-1111-85b9-11395662e111|None|None|
   
 Example input:
 
@@ -139,14 +132,14 @@ Example output:
 ```
 
 #### Delete Device from Intune
-  
+
 This action is used to delete the managed device from Intune
 
 ##### Input
 
-|Name|Type|Default|Required|Description|Enum|Example|
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-|deviceId|string|None|True|ID of the managed device|None|9e8fd111-6c41-1111-85b9-11395662e111|
+|Name|Type|Default|Required|Description|Enum|Example|Placeholder|Tooltip|
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+|deviceId|string|None|True|ID of the managed device|None|9e8fd111-6c41-1111-85b9-11395662e111|None|None|
   
 Example input:
 
@@ -171,14 +164,14 @@ Example output:
 ```
 
 #### Full Scan
-  
+
 This action is used to perform a full scan of the device
 
 ##### Input
 
-|Name|Type|Default|Required|Description|Enum|Example|
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-|deviceId|string|None|True|ID of the device|None|9e8fd111-6c41-1111-85b9-11395662e111|
+|Name|Type|Default|Required|Description|Enum|Example|Placeholder|Tooltip|
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+|deviceId|string|None|True|ID of the device|None|9e8fd111-6c41-1111-85b9-11395662e111|None|None|
   
 Example input:
 
@@ -203,14 +196,14 @@ Example output:
 ```
 
 #### Get Autopilot Device
-  
+
 This action is used to get information about the Autopilot device
 
 ##### Input
 
-|Name|Type|Default|Required|Description|Enum|Example|
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-|deviceId|string|None|True|ID of the Autopilot device|None|9e8fd111-6c41-1111-85b9-11395662e111|
+|Name|Type|Default|Required|Description|Enum|Example|Placeholder|Tooltip|
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+|deviceId|string|None|True|ID of the Autopilot device|None|9e8fd111-6c41-1111-85b9-11395662e111|None|None|
   
 Example input:
 
@@ -224,43 +217,43 @@ Example input:
 
 |Name|Type|Required|Description|Example|
 | :--- | :--- | :--- | :--- | :--- |
-|device|autopilotDevice|False|Information about the autopilot device|{}|
+|device|autopilotDevice|False|Information about the autopilot device|{'id': '9e8fd111-6c41-1111-85b9-11395662e111', 'group_tag': 'example-tag', 'purchase_order_identifier': '9de5069c-5afe-602b-2ea0-a04b66beb2c0', 'serial_number': 'A1B2C3D4', 'product_key': '9de5069c-5afe-602b-2ea0-a04b66beb2c0', 'manufacturer': 'Example Manufacturer', 'model': 'Example Model', 'last_contacted_date_time': '2021-06-24T00:37:04.5885438Z', 'enrollment_state': 'notContacted', 'addressable_user_name': 'user@example.com', 'user_principal_name': 'Example Name', 'resource_name': 'Example Resource Name', 'sku_number': 'ABCD1234', 'system_family': 'EXAMPLE_FAMILY', 'azure_active_directory_device_id': '9de5069c-5afe-602b-2ea0-a04b66beb2c0', 'managed_device_id': '9de5069c-5afe-602b-2ea0-a04b66beb2c0', 'display_name': 'Example Name'}|
   
 Example output:
 
 ```
 {
   "device": {
-    "id": "9e8fd111-6c41-1111-85b9-11395662e111",
+    "addressable_user_name": "user@example.com",
+    "azure_active_directory_device_id": "9de5069c-5afe-602b-2ea0-a04b66beb2c0",
+    "display_name": "Example Name",
+    "enrollment_state": "notContacted",
     "group_tag": "example-tag",
-    "purchase_order_identifier": "9de5069c-5afe-602b-2ea0-a04b66beb2c0",
-    "serial_number": "A1B2C3D4",
-    "product_key": "9de5069c-5afe-602b-2ea0-a04b66beb2c0",
+    "id": "9e8fd111-6c41-1111-85b9-11395662e111",
+    "last_contacted_date_time": "2021-06-24T00:37:04.5885438Z",
+    "managed_device_id": "9de5069c-5afe-602b-2ea0-a04b66beb2c0",
     "manufacturer": "Example Manufacturer",
     "model": "Example Model",
-    "last_contacted_date_time": "2021-06-24T00:37:04.5885438Z",
-    "enrollment_state": "notContacted",
-    "addressable_user_name": "user@example.com",
-    "user_principal_name": "Example Name",
+    "product_key": "9de5069c-5afe-602b-2ea0-a04b66beb2c0",
+    "purchase_order_identifier": "9de5069c-5afe-602b-2ea0-a04b66beb2c0",
     "resource_name": "Example Resource Name",
+    "serial_number": "A1B2C3D4",
     "sku_number": "ABCD1234",
     "system_family": "EXAMPLE_FAMILY",
-    "azure_active_directory_device_id": "9de5069c-5afe-602b-2ea0-a04b66beb2c0",
-    "managed_device_id": "9de5069c-5afe-602b-2ea0-a04b66beb2c0",
-    "display_name": "Example Name"
+    "user_principal_name": "Example Name"
   }
 }
 ```
 
 #### Get Device
-  
+
 This action is used to get information about the device
 
 ##### Input
 
-|Name|Type|Default|Required|Description|Enum|Example|
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-|deviceId|string|None|True|ID of the device|None|9e8fd111-6c41-1111-85b9-11395662e111|
+|Name|Type|Default|Required|Description|Enum|Example|Placeholder|Tooltip|
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+|deviceId|string|None|True|ID of the device|None|9e8fd111-6c41-1111-85b9-11395662e111|None|None|
   
 Example input:
 
@@ -274,86 +267,86 @@ Example input:
 
 |Name|Type|Required|Description|Example|
 | :--- | :--- | :--- | :--- | :--- |
-|device|device|False|Information about the device|{}|
+|device|device|False|Information about the device|{'id': '9e8fd111-6c41-1111-85b9-11395662e111', 'userId': '9de5069c-5afe-602b-2ea0-a04b66beb2c0', 'deviceName': 'INTUNE-W10-C', 'managedDeviceOwnerType': 'personal', 'enrolledDateTime': '2021-06-24T00:37:04.5885438Z', 'lastSyncDateTime': '2023-08-23T09:05:10.1997623Z', 'operatingSystem': 'Windows', 'complianceState': 'compliant', 'jailBroken': 'Unknown', 'managementAgent': 'mdm', 'osVersion': '10.0.19044.3084', 'easActivated': True, 'easDeviceId': 'FD80418A34D1234567E08E82604E1111', 'easActivationDateTime': '2021-06-24T08:37:10.2303995Z', 'azureADRegistered': True, 'deviceEnrollmentType': 'userEnrollment', 'emailDddress': 'user@example.com', 'azureADDeviceId': '9de5069c-5afe-602b-2ea0-a04b66beb2c0', 'deviceRegistrationState': 'registered', 'isSupervised': False, 'exchangeLastSuccessfulSyncDateTime': '0001-01-01T00:00:00Z', 'exchangeAccessState': 'none', 'exchangeAccessStateReason': 'none', 'isEncrypted': False, 'userPrincipalName': 'user@example.com', 'model': 'VMware Virtual Platform', 'manufacturer': 'VMware, Inc.', 'complianceGracePeriodExpirationDateTime': '9999-12-31T23:59:59.9999999Z', 'serialNumber': 'VMware-42146feae7654321-123456304825cc11', 'userDisplayName': 'Example User', 'totalStorageSpaceInBytes': 33773584384, 'freeStorageSpaceInBytes': 1660944384, 'partnerReportedThreatState': 'unknown', 'managementCertificateExpirationDate': '2024-02-13T19:33:06Z', 'ethernetMacAddress': '005056949D3E', 'physicalMemoryInBytes': 0, 'deviceActionResults': [{'actionName': 'windowsDefenderUpdateSignatures', 'actionState': 'done', 'startDateTime': '2022-04-26T13:19:45.3008934Z', 'lastUpdatedDateTime': '2022-04-26T13:25:27Z'}, {'@odata.type': '#microsoft.graph.windowsDefenderScanActionResult', 'actionName': 'windowsDefenderScan', 'actionState': 'done', 'startDateTime': '2023-08-23T08:20:27.9731659Z', 'lastUpdatedDateTime': '2023-08-23T09:04:07Z', 'scanType': 'Full Scan'}, {'@odata.type': '#microsoft.graph.windowsDefenderScanActionResult', 'actionName': 'windowsDefenderScan', 'actionState': 'done', 'startDateTime': '2023-08-23T08:21:02.3882789Z', 'lastUpdatedDateTime': '2023-08-23T09:04:07Z', 'scanType': 'Quick scan'}]}|
   
 Example output:
 
 ```
 {
   "device": {
-    "id": "9e8fd111-6c41-1111-85b9-11395662e111",
-    "userId": "9de5069c-5afe-602b-2ea0-a04b66beb2c0",
-    "deviceName": "INTUNE-W10-C",
-    "managedDeviceOwnerType": "personal",
-    "enrolledDateTime": "2021-06-24T00:37:04.5885438Z",
-    "lastSyncDateTime": "2023-08-23T09:05:10.1997623Z",
-    "operatingSystem": "Windows",
-    "complianceState": "compliant",
-    "jailBroken": "Unknown",
-    "managementAgent": "mdm",
-    "osVersion": "10.0.19044.3084",
-    "easActivated": true,
-    "easDeviceId": "FD80418A34D1234567E08E82604E1111",
-    "easActivationDateTime": "2021-06-24T08:37:10.2303995Z",
-    "azureADRegistered": true,
-    "deviceEnrollmentType": "userEnrollment",
-    "emailDddress": "user@example.com",
     "azureADDeviceId": "9de5069c-5afe-602b-2ea0-a04b66beb2c0",
-    "deviceRegistrationState": "registered",
-    "isSupervised": false,
-    "exchangeLastSuccessfulSyncDateTime": "0001-01-01T00:00:00Z",
-    "exchangeAccessState": "none",
-    "exchangeAccessStateReason": "none",
-    "isEncrypted": false,
-    "userPrincipalName": "user@example.com",
-    "model": "VMware Virtual Platform",
-    "manufacturer": "VMware, Inc.",
+    "azureADRegistered": true,
     "complianceGracePeriodExpirationDateTime": "9999-12-31T23:59:59.9999999Z",
-    "serialNumber": "VMware-42146feae7654321-123456304825cc11",
-    "userDisplayName": "Example User",
-    "totalStorageSpaceInBytes": 33773584384,
-    "freeStorageSpaceInBytes": 1660944384,
-    "partnerReportedThreatState": "unknown",
-    "managementCertificateExpirationDate": "2024-02-13T19:33:06Z",
-    "ethernetMacAddress": "005056949D3E",
-    "physicalMemoryInBytes": 0,
+    "complianceState": "compliant",
     "deviceActionResults": [
       {
         "actionName": "windowsDefenderUpdateSignatures",
         "actionState": "done",
-        "startDateTime": "2022-04-26T13:19:45.3008934Z",
-        "lastUpdatedDateTime": "2022-04-26T13:25:27Z"
+        "lastUpdatedDateTime": "2022-04-26T13:25:27Z",
+        "startDateTime": "2022-04-26T13:19:45.3008934Z"
       },
       {
         "@odata.type": "#microsoft.graph.windowsDefenderScanActionResult",
         "actionName": "windowsDefenderScan",
         "actionState": "done",
-        "startDateTime": "2023-08-23T08:20:27.9731659Z",
         "lastUpdatedDateTime": "2023-08-23T09:04:07Z",
-        "scanType": "Full Scan"
+        "scanType": "Full Scan",
+        "startDateTime": "2023-08-23T08:20:27.9731659Z"
       },
       {
         "@odata.type": "#microsoft.graph.windowsDefenderScanActionResult",
         "actionName": "windowsDefenderScan",
         "actionState": "done",
-        "startDateTime": "2023-08-23T08:21:02.3882789Z",
         "lastUpdatedDateTime": "2023-08-23T09:04:07Z",
-        "scanType": "Quick scan"
+        "scanType": "Quick scan",
+        "startDateTime": "2023-08-23T08:21:02.3882789Z"
       }
-    ]
+    ],
+    "deviceEnrollmentType": "userEnrollment",
+    "deviceName": "INTUNE-W10-C",
+    "deviceRegistrationState": "registered",
+    "easActivated": true,
+    "easActivationDateTime": "2021-06-24T08:37:10.2303995Z",
+    "easDeviceId": "FD80418A34D1234567E08E82604E1111",
+    "emailDddress": "user@example.com",
+    "enrolledDateTime": "2021-06-24T00:37:04.5885438Z",
+    "ethernetMacAddress": "005056949D3E",
+    "exchangeAccessState": "none",
+    "exchangeAccessStateReason": "none",
+    "exchangeLastSuccessfulSyncDateTime": "0001-01-01T00:00:00Z",
+    "freeStorageSpaceInBytes": 1660944384,
+    "id": "9e8fd111-6c41-1111-85b9-11395662e111",
+    "isEncrypted": false,
+    "isSupervised": false,
+    "jailBroken": "Unknown",
+    "lastSyncDateTime": "2023-08-23T09:05:10.1997623Z",
+    "managedDeviceOwnerType": "personal",
+    "managementAgent": "mdm",
+    "managementCertificateExpirationDate": "2024-02-13T19:33:06Z",
+    "manufacturer": "VMware, Inc.",
+    "model": "VMware Virtual Platform",
+    "operatingSystem": "Windows",
+    "osVersion": "10.0.19044.3084",
+    "partnerReportedThreatState": "unknown",
+    "physicalMemoryInBytes": 0,
+    "serialNumber": "VMware-42146feae7654321-123456304825cc11",
+    "totalStorageSpaceInBytes": 33773584384,
+    "userDisplayName": "Example User",
+    "userId": "9de5069c-5afe-602b-2ea0-a04b66beb2c0",
+    "userPrincipalName": "user@example.com"
   }
 }
 ```
 
 #### Get Managed Apps
-  
+
 This action is used to returns InTune manageable apps
 
 ##### Input
 
-|Name|Type|Default|Required|Description|Enum|Example|
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-|app|string|None|False|Application ID or name, if empty returns all applications|None|af6040ed-efe0-494c-89ed-89880989674c|
+|Name|Type|Default|Required|Description|Enum|Example|Placeholder|Tooltip|
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+|app|string|None|False|Application ID or name, if empty returns all applications|None|af6040ed-efe0-494c-89ed-89880989674c|None|None|
   
 Example input:
 
@@ -367,7 +360,7 @@ Example input:
 
 |Name|Type|Required|Description|Example|
 | :--- | :--- | :--- | :--- | :--- |
-|managedApps|[]value|False|Application details|[]|
+|managedApps|[]value|False|Application details|[{"publisher": "Adobe Inc.", "appAvailability": "lineOfBusiness", "appStoreUrl": "https://play.google.com/store/apps/details?id=com....", "createdDateTime": "2020-11-20T14:51:29.9832609Z", "description": "Adobe Acrobat Reader is the most reliable, free gl...", "displayName": "Adobe Acrobat Reader", "id": "af6040ed-efe0-494c-89ed-89880989674c", "isFeatured": False, "publishingState": "published", "@odata.type": "#microsoft.graph.managedAndroidStoreApp", "minimumSupportedOperatingSystem": {"v4_1": False, "v4_2": False, "v4_3": False, "v4_4": True, "v5_0": False, "v5_1": False, "v4_0": False, "v4_0_3": False}, "lastModifiedDateTime": "2020-11-20T14:51:29.9832609Z", "version": "da13c2e2-b4b4-419c-a223-af043e69c799", "packageId": "com.adobe.reader"}]|
   
 Example output:
 
@@ -375,7 +368,7 @@ Example output:
 {
   "managedApps": [
     {
-      "publisher": "Adobe Inc.",
+      "@odata.type": "#microsoft.graph.managedAndroidStoreApp",
       "appAvailability": "lineOfBusiness",
       "appStoreUrl": "https://play.google.com/store/apps/details?id=com....",
       "createdDateTime": "2020-11-20T14:51:29.9832609Z",
@@ -383,37 +376,37 @@ Example output:
       "displayName": "Adobe Acrobat Reader",
       "id": "af6040ed-efe0-494c-89ed-89880989674c",
       "isFeatured": false,
-      "publishingState": "published",
-      "@odata.type": "#microsoft.graph.managedAndroidStoreApp",
+      "lastModifiedDateTime": "2020-11-20T14:51:29.9832609Z",
       "minimumSupportedOperatingSystem": {
+        "v4_0": false,
+        "v4_0_3": false,
         "v4_1": false,
         "v4_2": false,
         "v4_3": false,
         "v4_4": true,
         "v5_0": false,
-        "v5_1": false,
-        "v4_0": false,
-        "v4_0_3": false
+        "v5_1": false
       },
-      "lastModifiedDateTime": "2020-11-20T14:51:29.9832609Z",
-      "version": "\"da13c2e2-b4b4-419c-a223-af043e69c799\"",
-      "packageId": "com.adobe.reader"
+      "packageId": "com.adobe.reader",
+      "publisher": "Adobe Inc.",
+      "publishingState": "published",
+      "version": "da13c2e2-b4b4-419c-a223-af043e69c799"
     }
   ]
 }
 ```
 
 #### Manage Device
-  
+
 This action is used to perform management tasks on a device such as rebooting and syncing
 
 ##### Input
 
-|Name|Type|Default|Required|Description|Enum|Example|
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-|device|string|None|True|Device name, user ID, email address, or device ID|None|aaaa55aa-a55a-5a5a-5aa5-aaaaa555aaa|
-|type|string|None|True|Type of action|['Reboot', 'Sync']|Sync|
-|whitelist|[]string|None|False|This list contains a set of of device names, user IDs, email addresses, or device IDs that action will not be performed on|None|["user@example.com", "705c034c-034c-705c-4c03-5c704c035c70"]|
+|Name|Type|Default|Required|Description|Enum|Example|Placeholder|Tooltip|
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+|device|string|None|True|Device name, user ID, email address, or device ID|None|aaaa55aa-a55a-5a5a-5aa5-aaaaa555aaa|None|None|
+|type|string|None|True|Type of action|["Reboot", "Sync"]|Sync|None|None|
+|whitelist|[]string|None|False|This list contains a set of of device names, user IDs, email addresses, or device IDs that action will not be performed on|None|["user@example.com", "705c034c-034c-705c-4c03-5c704c035c70"]|None|None|
   
 Example input:
 
@@ -443,14 +436,14 @@ Example output:
 ```
 
 #### Quick Scan
-  
+
 This action is used to perform a quick scan of the device
 
 ##### Input
 
-|Name|Type|Default|Required|Description|Enum|Example|
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-|deviceId|string|None|True|ID of the device|None|9e8fd111-6c41-1111-85b9-11395662e111|
+|Name|Type|Default|Required|Description|Enum|Example|Placeholder|Tooltip|
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+|deviceId|string|None|True|ID of the device|None|9e8fd111-6c41-1111-85b9-11395662e111|None|None|
   
 Example input:
 
@@ -475,14 +468,14 @@ Example output:
 ```
 
 #### Search Devices
-  
+
 This action is used to search devices by device name, user ID, email address or device ID
 
 ##### Input
 
-|Name|Type|Default|Required|Description|Enum|Example|
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-|device|string|None|True|Search devices by either of - device name, user ID, email address, device ID|None|547a48e3-0942-4888-acf1-a92b7fb19ef9|
+|Name|Type|Default|Required|Description|Enum|Example|Placeholder|Tooltip|
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+|device|string|None|True|Search devices by either of - device name, user ID, email address, device ID|None|547a48e3-0942-4888-acf1-a92b7fb19ef9|None|None|
   
 Example input:
 
@@ -496,7 +489,7 @@ Example input:
 
 |Name|Type|Required|Description|Example|
 | :--- | :--- | :--- | :--- | :--- |
-|devices|[]device|False|Devices details|[]|
+|devices|[]device|False|Devices details|[{"complianceGracePeriodExpirationDateTime": "9999-12-31T23:59:59Z", "deviceEnrollmentType": "windowsAzureADJoin", "id": "547a48e3-0942-4888-acf1-a92b7fb19ef9", "manufacturer": "innotek GmbH", "lastSyncDateTime": "2020-06-13T20:00:23Z", "userId": "ac785ffe-530a-45a1-bbf4-e275457e464b", "easActivationDateTime": "0001-01-01T00:00:00Z", "enrolledDateTime": "2020-06-12T13:52:38Z", "exchangeAccessState": "none", "isSupervised": False, "operatingSystem": "Windows", "serialNumber": "0", "totalStorageSpaceInBytes": 135996112896, "deviceCategoryDisplayName": "Unknown", "deviceName": "DESKTOP-8SGGSQ9", "emailAddress": "user@example.com", "managedDeviceName": "user1_Windows_6/12/2020_1:52 PM", "managementAgent": "mdm", "freeStorageSpaceInBytes": 115349651456, "jailBroken": "Unknown", "azureADRegistered": False, "complianceState": "compliant", "model": "VirtualBox", "osVersion": "10.0.18363.836", "partnerReportedThreatState": "unknown", "userPrincipalName": "user@example.com", "isEncrypted": False, "azureADDeviceId": "4302106f-1d7b-49d6-9f7f-f43fecba007b", "easActivated": False, "exchangeAccessStateReason": "none", "exchangeLastSuccessfulSyncDateTime": "0001-01-01T00:00:00Z", "userDisplayName": "User1", "deviceRegistrationState": "registered", "managedDeviceOwnerType": "company"}]|
   
 Example output:
 
@@ -504,55 +497,55 @@ Example output:
 {
   "devices": [
     {
+      "azureADDeviceId": "4302106f-1d7b-49d6-9f7f-f43fecba007b",
+      "azureADRegistered": false,
       "complianceGracePeriodExpirationDateTime": "9999-12-31T23:59:59Z",
+      "complianceState": "compliant",
+      "deviceCategoryDisplayName": "Unknown",
       "deviceEnrollmentType": "windowsAzureADJoin",
-      "id": "547a48e3-0942-4888-acf1-a92b7fb19ef9",
-      "manufacturer": "innotek GmbH",
-      "lastSyncDateTime": "2020-06-13T20:00:23Z",
-      "userId": "ac785ffe-530a-45a1-bbf4-e275457e464b",
+      "deviceName": "DESKTOP-8SGGSQ9",
+      "deviceRegistrationState": "registered",
+      "easActivated": false,
       "easActivationDateTime": "0001-01-01T00:00:00Z",
+      "emailAddress": "user@example.com",
       "enrolledDateTime": "2020-06-12T13:52:38Z",
       "exchangeAccessState": "none",
-      "isSupervised": false,
-      "operatingSystem": "Windows",
-      "serialNumber": "0",
-      "totalStorageSpaceInBytes": 135996112896,
-      "deviceCategoryDisplayName": "Unknown",
-      "deviceName": "DESKTOP-8SGGSQ9",
-      "emailAddress": "user@example.com",
-      "managedDeviceName": "user1_Windows_6/12/2020_1:52 PM",
-      "managementAgent": "mdm",
-      "freeStorageSpaceInBytes": 115349651456,
-      "jailBroken": "Unknown",
-      "azureADRegistered": false,
-      "complianceState": "compliant",
-      "model": "VirtualBox",
-      "osVersion": "10.0.18363.836",
-      "partnerReportedThreatState": "unknown",
-      "userPrincipalName": "user@example.com",
-      "isEncrypted": false,
-      "azureADDeviceId": "4302106f-1d7b-49d6-9f7f-f43fecba007b",
-      "easActivated": false,
       "exchangeAccessStateReason": "none",
       "exchangeLastSuccessfulSyncDateTime": "0001-01-01T00:00:00Z",
+      "freeStorageSpaceInBytes": 115349651456,
+      "id": "547a48e3-0942-4888-acf1-a92b7fb19ef9",
+      "isEncrypted": false,
+      "isSupervised": false,
+      "jailBroken": "Unknown",
+      "lastSyncDateTime": "2020-06-13T20:00:23Z",
+      "managedDeviceName": "user1_Windows_6/12/2020_1:52 PM",
+      "managedDeviceOwnerType": "company",
+      "managementAgent": "mdm",
+      "manufacturer": "innotek GmbH",
+      "model": "VirtualBox",
+      "operatingSystem": "Windows",
+      "osVersion": "10.0.18363.836",
+      "partnerReportedThreatState": "unknown",
+      "serialNumber": "0",
+      "totalStorageSpaceInBytes": 135996112896,
       "userDisplayName": "User1",
-      "deviceRegistrationState": "registered",
-      "managedDeviceOwnerType": "company"
+      "userId": "ac785ffe-530a-45a1-bbf4-e275457e464b",
+      "userPrincipalName": "user@example.com"
     }
   ]
 }
 ```
 
 #### Wipe
-  
+
 This action is used to wipe device by device name, user ID, email address, or device ID if it is not whitelisted
 
 ##### Input
 
-|Name|Type|Default|Required|Description|Enum|Example|
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-|device|string|None|True|Device name, user ID, email address, or device ID|None|547a48e3-0942-4888-acf1-a92b7fb19ef9|
-|whitelist|[]string|None|False|This list contains a set of of device names, user IDs, email addresses, or device IDs that a user can pass in that will not be wiped|None|["user@example.com", "705c034c-034c-705c-4c03-5c704c035c70"]|
+|Name|Type|Default|Required|Description|Enum|Example|Placeholder|Tooltip|
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+|device|string|None|True|Device name, user ID, email address, or device ID|None|547a48e3-0942-4888-acf1-a92b7fb19ef9|None|None|
+|whitelist|[]string|None|False|This list contains a set of of device names, user IDs, email addresses, or device IDs that a user can pass in that will not be wiped|None|["user@example.com", "705c034c-034c-705c-4c03-5c704c035c70"]|None|None|
   
 Example input:
 
@@ -752,11 +745,12 @@ Example output:
 
 ## Troubleshooting
   
-*There is no troubleshooting for this plugin.*
+*This plugin does not contain a troubleshooting.*
 
 # Version History
 
-* 3.0.0 - Connection: Added `client_credentials` authentication type 
+* 3.0.1 - Fixed device lookups for values containing a single quote | `Wipe`, `Manage Device` and `Antivirus Scan`: Act only on a device whose ID, user ID, name, email address or user principal name matches the input | SDK bump to 6.6.1
+* 3.0.0 - Connection: Added `client_credentials` authentication type
 * 2.0.0 - Add new actions Get Device, Get Autopilot Device, Full Scan, Quick Scan, Delete Device from Intune, Delete Device from Autopilot | Change `client_secret` input type in connection | Remove `url` input from connection | Code refactor
 * 1.3.0 - Add new action Get Managed Apps
 * 1.2.2 - Add `docs_url` to plugin spec with link to [plugin setup guide](https://docs.rapid7.com/insightconnect/microsoft-intune/)
