@@ -1,12 +1,12 @@
-import komand
+import insightconnect_plugin_runtime
 from .schema import AssignLicenseToUserInput, AssignLicenseToUserOutput, Input, Output, Component
 
 # Custom imports below
 import requests
-from komand.exceptions import PluginException
+from insightconnect_plugin_runtime.exceptions import PluginException
 
 
-class AssignLicenseToUser(komand.Action):
+class AssignLicenseToUser(insightconnect_plugin_runtime.Action):
     def __init__(self):
         super(self.__class__, self).__init__(
             name="assign_license_to_user",
@@ -20,20 +20,20 @@ class AssignLicenseToUser(komand.Action):
         sku_id = params.get(Input.SKU_ID)
         token = self.connection.access_token
 
-        base_url = "https://graph.microsoft.com/v1.0/users/%s/assignLicense" % user_principal_name
+        base_url = f"https://graph.microsoft.com/v1.0/users/{user_principal_name}/assignLicense"
         headers = {
-            "Authorization": "Bearer %s" % token,
+            "Authorization": f"Bearer {token}",
             "Content-Type": "application/json",
         }
 
         body = {"addLicenses": [{"disabledPlans": [], "skuId": sku_id}], "removeLicenses": []}
 
         try:
-            response = requests.post(base_url, json=body, headers=headers)
-        except requests.HTTPError:
+            response = requests.post(base_url, json=body, headers=headers, timeout=60)
+        except requests.RequestException as error:
             raise PluginException(
                 cause=f"There was an issue with the Assign License request. Double-check the user name: {user_principal_name}",
-                data=response.text,
+                data=str(error),
             )
         if response.status_code == 200:
             return {Output.SUCCESS: True}

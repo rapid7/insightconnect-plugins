@@ -4,7 +4,9 @@ products: [insightconnect]
 name: office365_admin
 title: Office365 Admin
 description: Administrate and manage Office 365 users and licenses
-version: 1.4.0
+version: 1.4.1
+connection_version: 1
+supported_versions: ["Microsoft Graph REST API v1.0", "Microsoft Graph REST API beta"]
 vendor: rapid7
 support: community
 status: []
@@ -12,6 +14,31 @@ resources:
   source_url: https://github.com/rapid7/insightconnect-plugins/tree/master/plugins/office365_admin
   license_url: https://github.com/rapid7/insightconnect-plugins/blob/master/LICENSE
   vendor_url: https://www.microsoft.com
+sdk:
+  type: slim
+  version: 6.6.1
+  user: nobody
+key_features:
+- Add users, assign licenses, and update usage locations to automate the provisioning and management of user accounts in your Office 365 subscription
+- Delete users from your Office 365 subscription
+- Get a list of subscription SKUs to maintain licensing records
+requirements:
+- Microsoft Office 365 Tenant ID
+- Microsoft Office 365 App ID
+- Microsoft Office 365 Admin API Token
+version_history:
+- "1.4.1 - `Lookup User by Email`: Fixed lookups for email addresses containing a single quote | All actions: Added a request timeout and a clear error when a request fails | `Get Subscribed SKUs`: Return an error when the request is not successful | SDK bump to 6.6.1"
+- 1.4.0 - New action Lookup User By Email
+- 1.3.1 - Spec file and help changes for the Extension Library
+- 1.2.1 - Fix issue where input was undefined in Add and Delete User actions | Add office location to Add User action
+- 1.2.0 - New actions Get Subscribed SKUs and Assign License
+- 1.1.1 - Fix security bug where `password` field in Create User action was not masked
+- 1.1.0 - Add new Add User action
+- 1.0.0 - Initial plugin
+links:
+- '[Microsoft 365](https://www.microsoft.com/microsoft-365)'
+references:
+- '[Graph API](https://developer.microsoft.com/en-us/graph/docs/concepts/use_the_api)'
 tags:
 - office365
 - email
@@ -80,16 +107,19 @@ connection:
     title: Tenant ID
     description: The ID of the directory that identifies the tenant
     type: string
+    example: 3a522933-ae5e-2b63-96ab-3c004b4f7f10
     required: true
   app_id:
     title: App ID
     description: The ID of the registered app that obtained the refresh token
     type: string
+    example: 2ad8f5e9-2d0e-4c3f-9a1b-6f1c3e2b7a40
     required: true
   app_secret:
     title: App Secret
     description: The secret of the registered app that obtained the refresh token
     type: credential_token
+    example: 9de5069c5afe602b2ea0a04b66beb2c0
     required: true
 actions:
   delete_user:
@@ -100,12 +130,14 @@ actions:
         title: User Principal Name
         description: The user principal name to delete
         type: string
+        example: user@example.com
         required: true
     output:
       success:
         title: Success
         description: Return true if it worked
         type: boolean
+        example: true
         required: false
   add_user:
     title: Add User
@@ -115,42 +147,50 @@ actions:
         title: Account Enabled
         description: If true, the account will be enabled
         type: boolean
+        example: true
         required: true
       display_name:
         title: Display Name
         description: The user's display name e.g. John Doe
         type: string
+        example: John Doe
         required: true
       mail_nickname:
         title: Mail Nickname
         description: The mail alias for the user
         type: string
+        example: jdoe
         required: true
       user_principal_name:
         title: User Principal Name
         description: The user principal name e.g. user@example.com
         type: string
+        example: user@example.com
         required: true
       force_change_password:
         title: Force Password Change
         description: If true, the user will have to change their password at login
         type: boolean
+        example: true
         required: true
       password:
         title: Password
         description: Set the user's password
         type: password
+        example: mypassword
         required: true
       office_location:
         title: Office Location
         description: User Office Location
         required: false
         type: string
+        example: Boston
     output:
       user:
         title: User
         description: Return a user object in JSON format
         type: object
+        example: {"@odata.context": "https://graph.microsoft.com/beta/$metadata#users/$entity", "id": "bb4c122c-cf16-443e-a1bf-bd1533a7033c", "deletedDateTime": null, "accountEnabled": false, "ageGroup": null, "businessPhones": [], "city": null, "createdDateTime": null, "companyName": null, "consentProvidedForMinor": null, "country": null, "department": null, "displayName": "john doe", "employeeId": null, "givenName": null, "jobTitle": null, "legalAgeGroupClassification": null, "mail": null, "mailNickname": "john", "mobilePhone": null, "onPremisesDomainName": null, "onPremisesImmutableId": null, "onPremisesLastSyncDateTime": null, "onPremisesSecurityIdentifier": null, "onPremisesSamAccountName": null, "onPremisesSyncEnabled": null, "onPremisesUserPrincipalName": null, "passwordPolicies": null, "officeLocation": null, "postalCode": null, "preferredDataLocation": null, "preferredLanguage": null, "proxyAddresses": [], "refreshTokensValidFromDateTime": "2018-07-25T18:00:21.5620544Z", "showInAddressList": null, "imAddresses": [], "isResourceAccount": null, "state": null, "streetAddress": null, "surname": null, "usageLocation": null, "userPrincipalName": "user@example.com", "userType": "Member", "assignedLicenses": [], "assignedPlans": [], "deviceKeys": [], "onPremisesExtensionAttributes": {"extensionAttribute1": null, "extensionAttribute2": null, "extensionAttribute3": null, "extensionAttribute4": null, "extensionAttribute5": null, "extensionAttribute6": null, "extensionAttribute7": null, "extensionAttribute8": null, "extensionAttribute9": null, "extensionAttribute10": null, "extensionAttribute11": null, "extensionAttribute12": null, "extensionAttribute13": null, "extensionAttribute14": null, "extensionAttribute15": null}, "onPremisesProvisioningErrors": [], "passwordProfile": {"password": null, "forceChangePasswordNextSignIn": true}, "provisionedPlans": []}
         required: false
   get_subscribed_skus:
     title: Get Subscribed SKUs
@@ -160,6 +200,7 @@ actions:
         title: SKU Item
         description: Information about a given SKU
         type: "[]skuItem"
+        example: [{"capabilityStatus": "Enabled", "consumedUnits": 14, "id": "48a80680-7326-48cd-9935-b556b81d3a4e_c7df2760-2c81-4ef7-b578-5b5392b571df", "skuId": "c7df2760-2c81-4ef7-b578-5b5392b571df", "skuPartNumber": "ENTERPRISEPREMIUM", "appliesTo": "User", "servicePlans": [{"servicePlanId": "8c098270-9dd4-4350-9b30-ba4703f3b36b", "servicePlanName": "ADALLOM_S_O365", "appliesTo": "User"}]}]
         required: true
   assign_license_to_user:
     title: Assign License To User
@@ -169,17 +210,20 @@ actions:
         title: User Principal Name
         description: The user principal name to delete
         type: string
+        example: user@example.com
         required: true
       sku_id:
         title: SKU ID
         description: ID for SKU to be applied
         type: string
+        example: 6fd2c87f-b296-42f0-b197-1e91e994b900
         required: true
     output:
       success:
         title: Success
         description: True if successful
         type: boolean
+        example: true
         required: false
   update_usage_location:
     title: Update Usage Location
@@ -189,17 +233,20 @@ actions:
         title: Usage Location
         description: A two letter country code (ISO standard 3166)
         type: string
+        example: US
         required: true
       user_principal_name:
         title: User Principal Name
         description: The user principal name to update e.g. user@example.com
         type: string
+        example: user@example.com
         required: true
     output:
       success:
         title: Success
         description: True if successful
         type: boolean
+        example: true
         required: false
   lookup_user_by_email:
     title: Lookup User by Email
@@ -209,10 +256,12 @@ actions:
         title: Email Address
         description: Email address to search on
         type: string
+        example: user@example.com
         required: true
     output:
       user:
         title: User
         description: Metadata of the user matching the search in JSON format
         type: object
+        example: {"@odata.context": "https://graph.microsoft.com/v1.0/$metadata#users", "value": [{"businessPhones": [], "displayName": "Jane Doe", "givenName": "Jane", "id": "08383205-8s5r-3sk8-7s43-c8su7ffl48fb", "jobTitle": "Example Human", "mail": null, "mobilePhone": null, "officeLocation": null, "preferredLanguage": null, "surname": "Doe", "userPrincipalName": "user@example.com"}]}
         required: false
