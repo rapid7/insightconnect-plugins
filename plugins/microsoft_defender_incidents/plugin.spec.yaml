@@ -4,7 +4,7 @@ products: [insightconnect]
 name: microsoft_defender_incidents
 title: Microsoft Defender Incidents
 description: Manage security incidents with Microsoft Defender 365
-version: 2.0.3
+version: 2.0.4
 connection_version: 2
 key_features: ["List All Incidents", "Get Incident", "Update Incident", "Get New Incidents Trigger"]
 requirements: ["Requires a set of Azure credentials such as application (client) ID, tenant ID, and client secret key with necessary permissions (Microsoft Threat Protection -> Incident.Read.All, Incident.ReadWrite.All, and AdvancedHunting.Read.All) to monitor and modify Microsoft Defender Incidents"]
@@ -22,18 +22,19 @@ tags:
   - defender
 sdk:
   type: slim
-  version: 6.2.6
+  version: 6.6.1
   user: nobody
 hub_tags:
   use_cases: [data_utility]
   keywords: [microsoft, defender]
   features: []
-enable_cache: false
+enable_cache: true
 links:
   - "[Microsoft Defender Incidents](https://docs.microsoft.com/en-us/microsoft-365/security/defender/api-incident?view=o365-worldwide)"
 references:
   - "[Microsoft Defender XDR API Documentation](https://learn.microsoft.com/en-us/defender-xdr/)"
 version_history:
+  - "2.0.4 - Fixed Assigned To filtering for names containing a single quote in `list_incidents` and `get_new_incidents` | SDK bump to 6.6.1"
   - "2.0.3 - Allowing `NotMalicious` to be used in `determination` field for `update_incident`"
   - "2.0.2 - Updating `update_incident` input values to correlate with documentation"
   - "2.0.1 - Adding additional `determination` values | SDK bump to 6.2.6"
