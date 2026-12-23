@@ -1385,6 +1385,7 @@ Example output:
 
 # Version History
 
+* 6.1.2 - `Blacklist`: Fixed unblocking indicators whose value contains a single quote; an indicator is now removed only when its value matches the input
 * 6.1.1 - Updated SDK to the latest version (6.6.1)
 * 6.1.0 - Add new action Search Machines | Updated SDK to the latest version (6.5.1)
 * 6.0.6 - Updated SDK to the latest version (6.5.1)

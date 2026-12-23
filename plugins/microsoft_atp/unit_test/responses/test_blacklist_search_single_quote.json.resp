@@ -1,0 +1,21 @@
+{
+  "@odata.context": "https://api.securitycenter.microsoft.com/api/$metadata#Indicators",
+  "value": [
+    {
+      "id": "indicator-123",
+      "indicatorValue": "https://example.com/o'brien",
+      "indicatorType": "Url",
+      "action": "AlertAndBlock",
+      "application": null,
+      "title": "https://example.com/o'brien",
+      "description": "Indicator Blacklisted from InsightConnect",
+      "expirationTime": "2025-01-01T00:00:00Z",
+      "severity": "High",
+      "recommendedActions": null,
+      "rbacGroupNames": [],
+      "generateAlert": false,
+      "createdBy": "user@example.com",
+      "creationTimeDateTimeUtc": "2021-01-01T00:00:00Z"
+    }
+  ]
+}

@@ -2,6 +2,7 @@ import insightconnect_plugin_runtime
 import validators
 from insightconnect_plugin_runtime.exceptions import PluginException
 
+from komand_microsoft_atp.util.api import escape_odata_string
 from .schema import BlacklistInput, BlacklistOutput, Input, Output, Component
 from datetime import datetime
 from datetime import timedelta
@@ -28,10 +29,11 @@ class Blacklist(insightconnect_plugin_runtime.Action):
 
     def _delete_indicator(self, params: dict) -> dict:
         indicator = params.get(Input.INDICATOR)
-        indicators = self.connection.client.search_indicators(f"?$top=1&$filter=indicatorValue+eq+'{indicator}'").get(
-            "value"
-        )
-        if len(indicators) == 0:
+        indicators = self.connection.client.search_indicators(
+            {"$top": 1, "$filter": f"indicatorValue eq '{escape_odata_string(indicator)}'"}
+        ).get("value")
+        # Delete only the indicator the input names; the API's own match may ignore case
+        if not indicators or (indicators[0].get("indicatorValue") or "").casefold() != indicator.casefold():
             raise PluginException(cause="Did not find indicator to delete.", assistance="Indicator not deleted.")
         if len(indicators) > 1:
             self.logger.info("Multiple indicators found. We will only act upon the first match.")
