@@ -1,7 +1,7 @@
 {
-	"spec": "0693737ab1fcea0122ba737e2c167d51",
-	"manifest": "d0877176f839ad765b0f9eb527ea991d",
-	"setup": "1c5e0eacaed00babe62c81be85485d01",
+	"spec": "64c804dab2114c6c56ba03516c253a76",
+	"manifest": "29ba73a67a5bf557e7e2a84a0586896c",
+	"setup": "a0149f99e7f04b19cd75a6e7978ce5ae",
 	"schemas": [
 		{
 			"identifier": "blacklist/schema.py",

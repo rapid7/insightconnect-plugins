@@ -26,6 +26,11 @@ AUTH_URL = {
 }
 
 
+def escape_odata_string(value: str) -> str:
+    # OData string literals escape a single quote by doubling it
+    return value.replace("'", "''")
+
+
 class WindwosDefenderATP_API:
     def __init__(self, app_id: str, app_secret: str, tenant: str, endpoint: str, logger: Logger):
         self.session = requests.Session()
@@ -144,9 +149,9 @@ class WindwosDefenderATP_API:
 
         # Retry with OData queries if machine is not in the list (if more than 10,000 machines assigned...)
         if self._validate_ip_address(machine_identification):
-            odata_query.update({"$filter": f"lastIpAddress eq '{machine_identification}'"})
+            odata_query.update({"$filter": f"lastIpAddress eq '{escape_odata_string(machine_identification)}'"})
         else:
-            odata_query.update({"$filter": f"computerDnsName eq '{machine_identification}'"})
+            odata_query.update({"$filter": f"computerDnsName eq '{escape_odata_string(machine_identification)}'"})
 
         self.logger.info("Attempting to search for machine using OData query")
         machine = self._look_for_machine(self.get_machines(odata_query).get("value"), machine_identification)
@@ -215,8 +220,8 @@ class WindwosDefenderATP_API:
     def delete_indicator(self, indicator_id: str) -> dict:
         return self._make_request("DELETE", f"indicators/{indicator_id}")
 
-    def search_indicators(self, query_parameters) -> dict:
-        return self._make_request("GET", f"indicators{query_parameters}")
+    def search_indicators(self, params: dict) -> dict:
+        return self._make_request("GET", "indicators", params=params)
 
     def get_security_recommendations(self, machine_id: str) -> dict:
         return self._make_request("GET", f"machines/{machine_id}/recommendations")
