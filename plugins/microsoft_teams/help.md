@@ -1210,6 +1210,7 @@ Example output:
 
 # Version History
 
+* 7.0.9 - Fixed user, group and team lookups for names containing a single quote | User, group and team lookups now use only a result whose name matches the input
 * 7.0.8 - Updated dependencies
 * 7.0.7 - Updated dependencies | Updated SDK to the latest version (6.6.1)
 * 7.0.6 - Updated SDK to the latest version (6.5.1)
