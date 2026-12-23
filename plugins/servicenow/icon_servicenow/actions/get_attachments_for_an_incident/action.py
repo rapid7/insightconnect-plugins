@@ -26,7 +26,7 @@ class GetAttachmentsForAnIncident(insightconnect_plugin_runtime.Action):
             attachment = response.get("resource", {}).get("result")
             attachments = []
         except AttributeError:
-            raise PluginException(preset=PluginException.Preset.INVALID_JSON, data=response.text)
+            raise PluginException(preset=PluginException.Preset.INVALID_JSON, data=response)
 
         for item in attachment:
             attachments.append(

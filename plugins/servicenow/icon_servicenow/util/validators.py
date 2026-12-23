@@ -56,3 +56,39 @@ def validate_table_name(value: str) -> str:
         )
 
     return value
+
+
+# An instance name is the leftmost label of its host name, so it holds letters, digits and hyphens only.
+INSTANCE_NAME = re.compile(r"^[A-Za-z0-9-]+\Z")
+INSTANCE_DOMAIN = ".service-now.com"
+
+
+def normalize_instance(value: str) -> str:
+    """
+    Reads the instance name out of the Instance connection input. The input is commonly filled in with
+    the address of the instance rather than its name - 'https://example.service-now.com/api' - and a URL
+    built from that would point outside the API, where ServiceNow answers with an HTML page and a 200,
+    so the scheme, the domain and anything after them are removed before the name is checked.
+
+    :param value: Instance connection input as provided
+    :type value: str
+    :return: The instance name
+    :rtype: str
+    """
+    instance = (value or "").strip()
+    instance = re.sub(r"^https?://", "", instance, flags=re.IGNORECASE)
+
+    domain_index = instance.lower().find(INSTANCE_DOMAIN)
+    if domain_index != -1:
+        instance = instance[:domain_index]
+    instance = instance.split("/", 1)[0]
+
+    if not INSTANCE_NAME.match(instance):
+        raise PluginException(
+            cause="The ServiceNow instance provided is not a valid instance name.",
+            assistance=f"Provide the instance name only, as it appears in the URL "
+            f"https://{{instance}}.service-now.com - for https://example.service-now.com that is 'example'. "
+            f"Verify that '{value}' is the name of the instance and try again.",
+        )
+
+    return instance

@@ -42,14 +42,14 @@ class CreateIncident(insightconnect_plugin_runtime.Action):
         try:
             result = response.get("resource", {}).get("result")
         except AttributeError:
-            raise PluginException(preset=PluginException.Preset.INVALID_JSON, data=response.text)
+            raise PluginException(preset=PluginException.Preset.INVALID_JSON, data=response)
 
         sys_id = result.get("sys_id", "")
         number = result.get("number", "")
 
-        if sys_id is None:
+        if not sys_id:
             raise PluginException(
-                cause="Error: Create Incident failed - no system_id returned.", assistance=f"Response: {response.text}"
+                cause="Error: Create Incident failed - no system_id returned.", assistance=f"Response: {response}"
             )
 
         return {

@@ -2,6 +2,7 @@ import insightconnect_plugin_runtime
 
 # Custom imports below
 from icon_servicenow.util.request_helper import RequestHelper, AuthenticationType
+from icon_servicenow.util.validators import normalize_instance
 from insightconnect_plugin_runtime.exceptions import ConnectionTestException, PluginException
 
 from .schema import ConnectionSchema, Input
@@ -20,7 +21,10 @@ class Connection(insightconnect_plugin_runtime.Connection):
         third_party_vulnerability_entry_table = "sn_vul_third_party_entry"
         security_incident_table = "sn_si_incident"
 
-        self.base_url = f"https://{params.get(Input.INSTANCE, '')}.service-now.com/"
+        instance = normalize_instance(params.get(Input.INSTANCE, ""))
+        if instance != params.get(Input.INSTANCE):
+            self.logger.info(f"Connect: Using instance name '{instance}' read from the Instance input")
+        self.base_url = f"https://{instance}.service-now.com/"
 
         username = params.get(Input.CLIENT_LOGIN, {}).get("username", "")
         password = params.get(Input.CLIENT_LOGIN, {}).get("password", "")
@@ -74,7 +78,7 @@ class Connection(insightconnect_plugin_runtime.Connection):
 
         response = self.request.make_request(url, method, params=query)
 
-        if response.get("status", 0) in range(200, 299):
+        if response.get("status", 0) in range(200, 300):
             return {"success": True}
         else:
             raise ConnectionTestException(

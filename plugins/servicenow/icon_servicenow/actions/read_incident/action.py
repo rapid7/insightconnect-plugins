@@ -30,6 +30,6 @@ class ReadIncident(insightconnect_plugin_runtime.Action):
             for field in fields:
                 filtered_incident[field] = response.get("resource", {}).get("result", {}).get(field, "")
         except AttributeError:
-            raise PluginException(preset=PluginException.Preset.INVALID_JSON, data=response.text)
+            raise PluginException(preset=PluginException.Preset.INVALID_JSON, data=response)
 
         return {Output.FILTERED_INCIDENT: filtered_incident}

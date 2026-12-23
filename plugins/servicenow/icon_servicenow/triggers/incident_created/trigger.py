@@ -27,7 +27,7 @@ class IncidentCreated(insightconnect_plugin_runtime.Trigger):
         try:
             results = response["resource"].get("result", {})
         except KeyError as error:
-            raise PluginException(preset=PluginException.Preset.UNKNOWN, data=response.text) from error
+            raise PluginException(preset=PluginException.Preset.UNKNOWN, data=response) from error
 
         incidents = [
             (result.get("sys_created_on"), result.get("sys_id"))

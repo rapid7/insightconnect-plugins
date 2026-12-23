@@ -6,7 +6,7 @@ sys.path.append(os.path.abspath("../"))
 from typing import Any
 from unittest import TestCase
 
-from icon_servicenow.util.validators import validate_record_identifier, validate_table_name
+from icon_servicenow.util.validators import normalize_instance, validate_record_identifier, validate_table_name
 from insightconnect_plugin_runtime.exceptions import PluginException
 from parameterized import parameterized
 
@@ -78,3 +78,39 @@ class TestValidateTableName(TestCase):
         with self.assertRaises(PluginException) as error:
             validate_table_name(value)
         self.assertEqual(error.exception.cause, "The table provided is not a valid ServiceNow table name.")
+
+
+class TestNormalizeInstance(TestCase):
+    @parameterized.expand(
+        [
+            ["instance_name", "example", "example"],
+            ["instance_name_with_a_hyphen", "example-dev", "example-dev"],
+            ["surrounding_whitespace", "  example ", "example"],
+            # The values that sent support the wrong way on SI-36194 and SI-36904
+            ["domain_and_api_path", "example.service-now.com/api", "example"],
+            ["domain_and_trailing_slash", "example.service-now.com/", "example"],
+            ["domain", "example.service-now.com", "example"],
+            ["url", "https://example.service-now.com", "example"],
+            ["url_with_a_path", "https://example.service-now.com/now/nav/ui/home", "example"],
+            ["http_url", "http://example.service-now.com/", "example"],
+            ["upper_case_url", "HTTPS://Example.Service-Now.com/", "Example"],
+            ["name_and_trailing_slash", "example/", "example"],
+        ]
+    )
+    def test_normalize_instance(self, test_name: str, value: str, expected: str) -> None:
+        self.assertEqual(normalize_instance(value), expected)
+
+    @parameterized.expand(
+        [
+            ["empty", ""],
+            ["missing", None],
+            ["domain_only", "https://.service-now.com"],
+            ["other_domain", "example.servicenowservices.com"],
+            ["port", "example:8443"],
+            ["query", "example?x=1"],
+        ]
+    )
+    def test_normalize_instance_raises(self, test_name: str, value: Any) -> None:
+        with self.assertRaises(PluginException) as error:
+            normalize_instance(value)
+        self.assertEqual(error.exception.cause, "The ServiceNow instance provided is not a valid instance name.")

@@ -113,8 +113,10 @@ class TestGetIncidentCommentsWorknotes(TestCase):
             [
                 "journal_query_answered_without_json",
                 Util.read_file_to_dict("inputs/get_incident_comments_worknotes_journal_not_json.json.inp"),
-                "Received an unexpected response from the server.",
-                "(non-JSON or no response was received).",
+                "Received a response in content type 'not provided' rather than JSON from ServiceNow.",
+                "ServiceNow answers with a web page rather than an API response when the request does not reach "
+                "its API. Verify that the ServiceNow Instance in the connection is the instance name only - "
+                "'example' for https://example.service-now.com - and that the instance is reachable.",
             ],
             [
                 "invalid_system_id",

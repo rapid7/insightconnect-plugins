@@ -5,12 +5,16 @@ from logging import Logger
 from typing import Any, Optional
 import xmltodict
 import requests
+from urllib.parse import urlparse
 from requests.auth import HTTPBasicAuth, AuthBase
 
 from insightconnect_plugin_runtime.exceptions import PluginException
 
 from icon_servicenow.util.error_messages import MISSING_CREDENTIALS
 from icon_servicenow.util.validators import validate_record_identifier
+
+# Length of a response body quoted in an error, enough to show what the page is without the whole of it
+MAX_RESPONSE_TEXT = 500
 
 
 class BearerAuth(AuthBase):
@@ -65,16 +69,20 @@ class RequestHelper(object):
         self.ssl_verify = ssl_verify
 
     @staticmethod
-    def _read_resource(response: requests.Response, content_type: str) -> Any:
+    def _read_resource(response: requests.Response, content_type: str, raw_response: bool = False) -> Any:
         """
         Reads the body of a successful response according to the content type it came back in
 
         :param response: Response received from ServiceNow
         :param content_type: Content type the response reports
+        :param raw_response: Whether the body is a file rather than an API response, returned as it was received
         :return: Parsed body, or None for a response that carries none
         """
-        if response.status_code == 204:
+        if response.status_code == 204 or not response.content:
             return None
+
+        if raw_response:
+            return response.content
 
         if "application/json" in content_type:
             try:
@@ -84,9 +92,29 @@ class RequestHelper(object):
         if "xml" in content_type:
             return xmltodict.parse(response.content).get("response", {})
 
-        return response.content
+        # The API answers in JSON or XML only. Anything else - most often the HTML page ServiceNow serves
+        # with a 200 for a URL outside the API, or for a login it redirects to - is not an API response.
+        url = getattr(response, "url", None)
+        path = urlparse(url).path if isinstance(url, str) else ""
+        raise PluginException(
+            cause=f"Received a response in content type '{content_type or 'not provided'}' rather than JSON "
+            f"from {path or 'ServiceNow'}.",
+            assistance="ServiceNow answers with a web page rather than an API response when the request does "
+            "not reach its API. Verify that the ServiceNow Instance in the connection is the instance name "
+            "only - 'example' for https://example.service-now.com - and that the instance is reachable.",
+            data=(response.text or "")[:MAX_RESPONSE_TEXT],
+        )
 
-    def make_request(self, endpoint, method, payload=None, params=None, data=None, content_type="application/json"):
+    def make_request(
+        self,
+        endpoint,
+        method,
+        payload=None,
+        params=None,
+        data=None,
+        content_type="application/json",
+        raw_response=False,
+    ):
         try:
             request_method = getattr(requests, method.lower())
 
@@ -114,12 +142,12 @@ class RequestHelper(object):
             self.logger.error(error)
             raise
 
-        if response.status_code in range(200, 299):
+        if response.status_code in range(200, 300):
             content_type = response.headers.get("Content-Type", "")
             self.logger.info(f"Response received in content-type {content_type}")
 
             return {
-                "resource": self._read_resource(response, content_type),
+                "resource": self._read_resource(response, content_type, raw_response),
                 "status": response.status_code,
                 "content-type": content_type,
             }
@@ -137,7 +165,9 @@ class RequestHelper(object):
     @staticmethod
     def get_attachment(connection, sys_id):
         attachment_id = validate_record_identifier(sys_id, "attachment ID")
-        response = connection.request.make_request(f"{connection.attachment_url}/{attachment_id}/file", "get")
+        response = connection.request.make_request(
+            f"{connection.attachment_url}/{attachment_id}/file", "get", raw_response=True
+        )
         resource = response.get("resource")
 
         if not resource:

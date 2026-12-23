@@ -26,14 +26,14 @@ class CreateCi(insightconnect_plugin_runtime.Action):
         try:
             result = response.get("resource", {}).get("result")
         except AttributeError:
-            raise PluginException(preset=PluginException.Preset.INVALID_JSON, data=response.text)
+            raise PluginException(preset=PluginException.Preset.INVALID_JSON, data=response)
 
         sys_id = result.get("sys_id")
 
         if sys_id is None:
             raise PluginException(
                 cause="Error: create_ci failed - no system_id returned.",
-                assistance=f"Response: {response.text}",
+                assistance=f"Response: {response}",
             )
 
         return {Output.SYSTEM_ID: sys_id}

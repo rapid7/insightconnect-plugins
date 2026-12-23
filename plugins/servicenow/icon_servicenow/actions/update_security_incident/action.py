@@ -32,6 +32,6 @@ class UpdateSecurityIncident(insightconnect_plugin_runtime.Action):
         try:
             result = response.get("resource", {}).get("result", [])
         except AttributeError:
-            raise PluginException(preset=PluginException.Preset.INVALID_JSON, data=response.text)
+            raise PluginException(preset=PluginException.Preset.INVALID_JSON, data=response)
 
         return {Output.SYSTEM_ID: result.get("sys_id"), Output.NUMBER: result.get("number")}
