@@ -9,6 +9,7 @@ class Component:
 
 class Input:
     GROUP_ID = "group_id"
+    TENANT_OVERRIDE = "tenant_override"
 
 
 class Output:
@@ -27,6 +28,12 @@ class ListGroupMembersInput(insightconnect_plugin_runtime.Input):
       "title": "Group ID",
       "description": "ID of group to search for",
       "order": 1
+    },
+    "tenant_override": {
+      "type": "string",
+      "title": "Tenant Override",
+      "description": "Optional tenant ID (GUID) or verified tenant domain to authenticate against for this action, using the connection's application credentials. Must match the connection's Tenant ID or be listed in the connection's Allowed Tenants. If empty, the connection's Tenant ID is used. Use the same value for every step that targets the same user, group or device",
+      "order": 2
     }
   },
   "required": [

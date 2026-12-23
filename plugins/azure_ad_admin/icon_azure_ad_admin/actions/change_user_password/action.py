@@ -1,9 +1,9 @@
 import insightconnect_plugin_runtime
-import requests
 from insightconnect_plugin_runtime.exceptions import PluginException
 
 from .schema import ChangeUserPasswordInput, ChangeUserPasswordOutput, Input, Output, Component
 from ...util.constants import Endpoint
+from ...util.identity import encode_user_identifier
 
 
 class ChangeUserPassword(insightconnect_plugin_runtime.Action):
@@ -16,15 +16,18 @@ class ChangeUserPassword(insightconnect_plugin_runtime.Action):
         )
 
     def run(self, params={}):
+        # START INPUT BINDING - DO NOT REMOVE - ANY INPUTS BELOW WILL UPDATE WITH YOUR PLUGIN SPEC AFTER REGENERATION
         user_id = params.get(Input.USER_ID)
-        user_uri = Endpoint.USER_ID
-        endpoint = user_uri.format(self.connection.tenant, user_id)
+        new_password = params.get(Input.NEW_PASSWORD)
+        tenant_override = params.get(Input.TENANT_OVERRIDE, "")
+        # END INPUT BINDING - DO NOT REMOVE
+
+        endpoint = Endpoint.USER_ID.format(user_id=encode_user_identifier(user_id))
 
         self.logger.info(f"Enabling user: {user_id}")
 
-        headers = self.connection.get_headers(self.connection.get_auth_token())
-        data = {"passwordProfile": {"password": params.get(Input.NEW_PASSWORD)}}
-        result = requests.patch(endpoint, headers=headers, json=data)
+        data = {"passwordProfile": {"password": new_password}}
+        result = self.connection.graph_request("PATCH", endpoint, tenant_override=tenant_override, json=data)
 
         if not result.status_code == 204:
             raise PluginException(

@@ -15,11 +15,14 @@ class GetGroupByName(insightconnect_plugin_runtime.Action):
         )
 
     def run(self, params={}):
+        # START INPUT BINDING - DO NOT REMOVE - ANY INPUTS BELOW WILL UPDATE WITH YOUR PLUGIN SPEC AFTER REGENERATION
         group_name = params.get(Input.NAME)
+        tenant_override = params.get(Input.TENANT_OVERRIDE, "")
+        # END INPUT BINDING - DO NOT REMOVE
 
         self.logger.info(f"Getting group named: {group_name}")
 
-        group_output = get_group(self.connection, group_name)
+        group_output = get_group(self.connection, group_name, tenant_override)
 
         # Komand clean doesn't take care of null
         for key in group_output.keys():

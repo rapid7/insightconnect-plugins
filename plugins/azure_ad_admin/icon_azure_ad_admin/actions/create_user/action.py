@@ -2,7 +2,7 @@ import insightconnect_plugin_runtime
 from .schema import CreateUserInput, CreateUserOutput, Input, Output, Component
 
 # Custom imports below
-import requests
+from icon_azure_ad_admin.util.identity import encode_user_identifier
 from insightconnect_plugin_runtime.exceptions import PluginException
 import json
 import string
@@ -46,17 +46,21 @@ class CreateUser(insightconnect_plugin_runtime.Action):
         )
 
     def run(self, params={}):
-        passwd = _pw_gen()
+        # START INPUT BINDING - DO NOT REMOVE - ANY INPUTS BELOW WILL UPDATE WITH YOUR PLUGIN SPEC AFTER REGENERATION
+        notify_from = params.get(Input.NOTIFY_FROM)
+        tenant_override = params.get(Input.TENANT_OVERRIDE, "")
+        # END INPUT BINDING - DO NOT REMOVE
 
-        self._create_user(params, passwd)
+        passwd = _pw_gen()
+        self._create_user(params, passwd, tenant_override)
 
         message_to_send = self._compose_email(params, passwd)
-        self.send_message(message_to_send, params.get(Input.NOTIFY_FROM))
+        self.send_message(message_to_send, notify_from, tenant_override)
         self.logger.info("API call complete")
 
         return {"success": True}
 
-    def _create_user(self, params, passwd):
+    def _create_user(self, params: dict, passwd: str, tenant_override: str = "") -> bool:
         account_enabled = params.get(Input.ACCOUNT_ENABLED, True)
         display_name = params.get(Input.DISPLAY_NAME)
         mail_nickname = params.get(Input.MAIL_NICKNAME, display_name)
@@ -70,9 +74,7 @@ class CreateUser(insightconnect_plugin_runtime.Action):
             "passwordProfile": {"forceChangePasswordNextSignIn": True, "password": passwd},
         }
 
-        headers = self.connection.get_headers(self.connection.get_auth_token())
-        endpoint_formatted = f"https://graph.microsoft.com/v1.0/{self.connection.tenant}/users/"
-        result = requests.post(endpoint_formatted, headers=headers, json=user, timeout=60)
+        result = self.connection.graph_request("POST", "/users", tenant_override=tenant_override, json=user)
 
         try:
             result.raise_for_status()
@@ -105,11 +107,12 @@ class CreateUser(insightconnect_plugin_runtime.Action):
 
         return json.dumps(message)
 
-    def send_message(self, message: dict, mailbox_id: str) -> bool:
-        headers = self.connection.get_headers(self.connection.get_auth_token())
+    def send_message(self, message: dict, mailbox_id: str, tenant_override: str = "") -> bool:
         from_user = mailbox_id
-        endpoint_formatted = f"https://graph.microsoft.com/v1.0/{self.connection.tenant}/users/{from_user}/sendMail"
-        result = requests.post(endpoint_formatted, headers=headers, data=message, timeout=60)
+        endpoint_formatted = f"/users/{encode_user_identifier(from_user)}/sendMail"
+        result = self.connection.graph_request(
+            "POST", endpoint_formatted, tenant_override=tenant_override, data=message
+        )
 
         try:
             result.raise_for_status()

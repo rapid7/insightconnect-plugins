@@ -2,6 +2,8 @@ import insightconnect_plugin_runtime
 from .schema import GetUserInfoInput, GetUserInfoOutput, Input, Output, Component
 
 # Custom imports below
+from icon_azure_ad_admin.util.identity import encode_user_identifier
+from icon_azure_ad_admin.util.constants import Endpoint
 import requests
 import time
 from insightconnect_plugin_runtime.exceptions import PluginException
@@ -18,29 +20,35 @@ class GetUserInfo(insightconnect_plugin_runtime.Action):
         )
 
     def run(self, params={}):
+        # START INPUT BINDING - DO NOT REMOVE - ANY INPUTS BELOW WILL UPDATE WITH YOUR PLUGIN SPEC AFTER REGENERATION
         user_id = params.get(Input.USER_ID)
+        tenant_override = params.get(Input.TENANT_OVERRIDE, "")
+        # END INPUT BINDING - DO NOT REMOVE
 
         self.logger.info(f"Getting info for user: {user_id}")
-        result = get_user_info(self.connection, user_id, self.logger)
+        result = get_user_info(self.connection, user_id, self.logger, tenant_override)
 
-        headers = self.connection.get_headers(self.connection.get_auth_token())
         endpoint_for_account_enabled = (
-            f"https://graph.microsoft.com/v1.0/{self.connection.tenant}/users/{user_id}?$select=accountEnabled"
+            Endpoint.USER_ID.format(user_id=encode_user_identifier(user_id)) + "?$select=accountEnabled"
         )
 
         result_enabled = None
         try:
-            result_enabled = requests.get(endpoint_for_account_enabled, headers=headers)
-        except Exception:
+            result_enabled = self.connection.graph_request(
+                "GET", endpoint_for_account_enabled, tenant_override=tenant_override
+            )
+        except requests.exceptions.RequestException:
             for counter in range(1, 6):
                 self.logger.info(f"Get user enabled failed, trying again, attempt {counter}.")
                 self.logger.info("Sleeping for 5 seconds...")
                 time.sleep(5)
                 try:
                     self.logger.info("Attempting to get user info.")
-                    result_enabled = requests.get(endpoint_for_account_enabled, headers=headers)
+                    result_enabled = self.connection.graph_request(
+                        "GET", endpoint_for_account_enabled, tenant_override=tenant_override
+                    )
                     break  # We didn't get an exception, so break the loop
-                except Exception:
+                except requests.exceptions.RequestException:
                     self.logger.info("Get user info failed.")
 
         if not result_enabled or not result_enabled.status_code == 200:

@@ -2,7 +2,6 @@ import insightconnect_plugin_runtime
 from .schema import ListGroupMembersInput, ListGroupMembersOutput, Input, Output, Component
 
 # Custom imports below
-import requests
 from insightconnect_plugin_runtime.exceptions import PluginException
 from insightconnect_plugin_runtime.helper import clean
 from icon_azure_ad_admin.util.api_utils import raise_for_status
@@ -21,20 +20,20 @@ class ListGroupMembers(insightconnect_plugin_runtime.Action):
     def run(self, params={}):
         # START INPUT BINDING - DO NOT REMOVE - ANY INPUTS BELOW WILL UPDATE WITH YOUR PLUGIN SPEC AFTER REGENERATION
         group_id = params.get(Input.GROUP_ID)
+        tenant_override = params.get(Input.TENANT_OVERRIDE, "")
         # END INPUT BINDING - DO NOT REMOVE
 
         # Add ConsistencyLevel header (required for $count, re-sent on each paged request)
-        headers = self.connection.get_headers(self.connection.get_auth_token())
-        headers["ConsistencyLevel"] = "eventual"
+        headers = {"ConsistencyLevel": "eventual"}
 
-        url = Endpoint.MEMBERS.format(self.connection.tenant, group_id=group_id)
+        url = Endpoint.MEMBERS.format(group_id=group_id)
 
         # The API returns a maximum of 100 members per page. Follow @odata.nextLink to
         # collect every page. Bounded loop mirrors the search_device action to avoid
         # infinite loops (max 1,000 pages).
         members, member_count = [], None
         for _ in range(1_000):
-            response = requests.request(method="GET", url=url, headers=headers)
+            response = self.connection.graph_request("GET", url, tenant_override=tenant_override, headers=headers)
             raise_for_status(response)
 
             try:

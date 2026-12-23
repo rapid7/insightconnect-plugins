@@ -1,7 +1,7 @@
 {
   "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#devices",
   "@odata.count": 1000000,
-  "@odata.nextLink": "https://graph.microsoft.com/v1.0/azure_tenant/devices?$skiptoken=looplimit_next",
+  "@odata.nextLink": "https://graph.microsoft.com/v1.0/devices?$skiptoken=looplimit_next",
   "value": [
     {
       "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#devices/$entity",
