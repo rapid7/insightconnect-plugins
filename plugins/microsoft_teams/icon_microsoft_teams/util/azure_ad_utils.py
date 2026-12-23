@@ -4,6 +4,8 @@ import requests
 from logging import Logger
 import insightconnect_plugin_runtime.connection
 
+from icon_microsoft_teams.util.odata import escape_odata_string
+
 TIMEOUT = 120
 
 
@@ -16,13 +18,12 @@ def get_user_info(logger: Logger, connection: insightconnect_plugin_runtime.conn
     :param user_login: string
     :return: object (user information dictionary)
     """
-    endpoint = (
-        f"{connection.resource_endpoint}/v1.0/{connection.tenant_id}/users?$filter=userPrincipalName eq '{user_login}'"
-    )
+    endpoint = f"{connection.resource_endpoint}/v1.0/{connection.tenant_id}/users"
+    params = {"$filter": f"userPrincipalName eq '{escape_odata_string(user_login)}'"}
     headers = connection.get_headers()
 
     logger.info(f"Getting user information from:\n{endpoint}")
-    result = requests.get(endpoint, headers=headers, timeout=TIMEOUT)
+    result = requests.get(endpoint, headers=headers, params=params, timeout=TIMEOUT)
 
     try:
         result.raise_for_status()
@@ -39,14 +40,16 @@ def get_user_info(logger: Logger, connection: insightconnect_plugin_runtime.conn
             assistance="Please contact Rapid7 support with the following information:",
             data=result.text,
         ) from e
-    try:
-        user = users[0]
-    except IndexError as e:
+    # Graph compares userPrincipalName case-insensitively, so the check does too
+    user = next(
+        (user for user in users or [] if (user.get("userPrincipalName") or "").lower() == user_login.lower()), None
+    )
+    if user is None:
         raise PluginException(
             cause="The server did not send back any results, but the get users call was successful.",
             assistance=f"Usually this indicates the user was not found.\nUser was {user_login}.\n",
             data=result.text,
-        ) from e
+        )
 
     return user
 
@@ -254,13 +257,12 @@ def get_group_id_from_name(
     :param group_name: string
     :return: string
     """
-    endpoint = (
-        f"{connection.resource_endpoint}/v1.0/{connection.tenant_id}/groups?$filter=displayName eq '{group_name}'"
-    )
+    endpoint = f"{connection.resource_endpoint}/v1.0/{connection.tenant_id}/groups"
+    params = {"$filter": f"displayName eq '{escape_odata_string(group_name)}'"}
     headers = connection.get_headers()
 
     logger.info(f"Getting group ID with: {endpoint}")
-    result = requests.get(endpoint, headers=headers, timeout=TIMEOUT)
+    result = requests.get(endpoint, headers=headers, params=params, timeout=TIMEOUT)
 
     try:
         result.raise_for_status()
@@ -273,16 +275,18 @@ def get_group_id_from_name(
     except Exception as e:
         raise PluginException(PluginException.Preset.INVALID_JSON) from e
 
-    try:
-        result = results[0]
-    except Exception as e:
+    # Graph compares displayName case-insensitively, so the check does too
+    group = next(
+        (group for group in results or [] if (group.get("displayName") or "").lower() == group_name.lower()), None
+    )
+    if group is None:
         raise PluginException(
             cause="Get group id was successful, but the server did not return any results.",
             assistance=f"This usually indicates the group was not found.\nGroup: {group_name}",
             data=result.text,
-        ) from e
+        )
 
-    return result.get("id")
+    return group.get("id")
 
 
 def enable_teams_for_group(logger, connection, group_id):

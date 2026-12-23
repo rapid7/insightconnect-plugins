@@ -1,7 +1,7 @@
 {
-	"spec": "d314101ae9605aac96876132b7b5d248",
-	"manifest": "85bac2d73a891759f26a198b1d359d78",
-	"setup": "fc58d4f8aaf7e0afc9ae68ade389cf91",
+	"spec": "fe99fa51aeff725928c2e54d42edd67c",
+	"manifest": "910ae69d58f27f78fe9ae074d9866734",
+	"setup": "c1f148a60b5f5ff0f5742e2bbb20b4e8",
 	"schemas": [
 		{
 			"identifier": "add_channel_to_team/schema.py",

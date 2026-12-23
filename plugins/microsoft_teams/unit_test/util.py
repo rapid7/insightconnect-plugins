@@ -66,10 +66,9 @@ class Util:
                 else:
                     return
 
-        if (
-            args[0]
-            == "https://graph.microsoft.com/beta/groups?$filter=resourceProvisioningOptions/Any(x:x eq 'Team') and displayName eq 'Example%20Team'"
-        ):
+        if args[0] == "https://graph.microsoft.com/beta/groups" and kwargs.get("params") == {
+            "$filter": "resourceProvisioningOptions/Any(x:x eq 'Team') and displayName eq 'Example Team'"
+        }:
             return MockResponse("get_teams", 200)
         if args[0] == "https://graph.microsoft.com/beta/1/teams/12345/channels":
             return MockResponse("get_channels", 200)
@@ -83,9 +82,13 @@ class Util:
             return MockResponse("send_message_thread", 200)
         if args[0] == "https://graph.microsoft.com/beta/chats/19:10000_20000@unq.gbl.spaces/messages":
             return MockResponse("send_message_chat", 200)
-        if args[0] == "https://graph.microsoft.com/v1.0/1/users?$filter=userPrincipalName eq 'test'":
+        if args[0] == "https://graph.microsoft.com/v1.0/1/users" and kwargs.get("params") == {
+            "$filter": "userPrincipalName eq 'test'"
+        }:
             return MockResponse("get_user_info", 200)
-        if args[0] == "https://graph.microsoft.com/v1.0/1/groups?$filter=displayName eq 'test'":
+        if args[0] == "https://graph.microsoft.com/v1.0/1/groups" and kwargs.get("params") == {
+            "$filter": "displayName eq 'test'"
+        }:
             return MockResponse("get_group_id_from_name", 200)
         if args[0] == "https://graph.microsoft.com/beta/groups/12345/owners/$ref":
             return MockResponse("no_content", 204)

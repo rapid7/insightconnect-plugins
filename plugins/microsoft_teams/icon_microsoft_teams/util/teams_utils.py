@@ -2,14 +2,14 @@ from insightconnect_plugin_runtime.exceptions import PluginException
 import requests
 import re
 from logging import Logger
-import urllib.parse
 import insightconnect_plugin_runtime.connection
 from insightconnect_plugin_runtime.helper import clean
 
 from icon_microsoft_teams.util.komand_clean_with_nulls import remove_null_and_clean
+from icon_microsoft_teams.util.odata import escape_odata_string
 
 
-def get_teams_from_microsoft(  # noqa: C901
+def get_teams_from_microsoft(  # noqa: C901, MC0001
     logger: Logger, connection: insightconnect_plugin_runtime.connection, team_name=None, explicit=True
 ) -> list:
     """
@@ -34,13 +34,12 @@ def get_teams_from_microsoft(  # noqa: C901
             ) from error
 
     # See if we are looking for a team name exactly or not
+    teams_url = f"{connection.resource_endpoint}/beta/groups"
+    teams_filter = "resourceProvisioningOptions/Any(x:x eq 'Team')"
     if explicit:
-        parsed_team_name = urllib.parse.quote(team_name, safe="")
-        teams_url = f"{connection.resource_endpoint}/beta/groups?$filter=resourceProvisioningOptions/Any(x:x eq 'Team') and displayName eq '{parsed_team_name}'"
-    else:
-        teams_url = f"{connection.resource_endpoint}/beta/groups?$filter=resourceProvisioningOptions/Any(x:x eq 'Team')"
+        teams_filter = f"{teams_filter} and displayName eq '{escape_odata_string(team_name)}'"
     headers = connection.get_headers()
-    teams_result = requests.get(teams_url, headers=headers)  # nosec B113
+    teams_result = requests.get(teams_url, headers=headers, params={"$filter": teams_filter})  # nosec B113
     try:
         teams_result.raise_for_status()
     except Exception as error:
@@ -69,7 +68,10 @@ def get_teams_from_microsoft(  # noqa: C901
         for team in teams:
             name = team.get("displayName")
             logger.info(f"Checking team: {name}")
-            if compiled_team_name.search(name):
+            # Graph compares displayName case-insensitively, so the explicit check does too
+            if (explicit and (name or "").lower() == team_name.lower()) or (
+                not explicit and compiled_team_name.search(name)
+            ):
                 return [team]
         raise PluginException(
             cause=f"Team {team_name} was not found.",
@@ -79,7 +81,7 @@ def get_teams_from_microsoft(  # noqa: C901
     return teams
 
 
-def get_channels_from_microsoft(  # noqa: C901
+def get_channels_from_microsoft(  # noqa: C901, MC0001
     logger: Logger,
     connection: insightconnect_plugin_runtime.connection,
     team_id: str,
@@ -111,12 +113,10 @@ def get_channels_from_microsoft(  # noqa: C901
             ) from error
 
     # See if we are looking for a channel name exactly or not
-    if explicit:
-        channels_url = f"{connection.resource_endpoint}/beta/{connection.tenant_id}/teams/{team_id}/channels?filter=displayName eq '{channel_name}'"
-    else:
-        channels_url = f"{connection.resource_endpoint}/beta/{connection.tenant_id}/teams/{team_id}/channels"
+    channels_url = f"{connection.resource_endpoint}/beta/{connection.tenant_id}/teams/{team_id}/channels"
+    params = {"$filter": f"displayName eq '{escape_odata_string(channel_name)}'"} if explicit else None
     headers = connection.get_headers()
-    channels_result = requests.get(channels_url, headers=headers)  # nosec B113
+    channels_result = requests.get(channels_url, headers=headers, params=params)  # nosec B113
     try:
         channels_result.raise_for_status()
     except Exception as error:
