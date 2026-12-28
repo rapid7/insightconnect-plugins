@@ -1840,6 +1840,7 @@ Example output:
 
 # Version History
 
+* 2.2.1 - Triggers `Get New Incidents`: Fixed Assigned To filtering for names containing a single quote | SDK bump to 6.6.1
 * 2.2.0 - Triggers `Get New Incidents`: Fixed issue related to missing incidents | Added optional First Run Lookback Time input | Updated SDK to the latest version (6.4.3)
 * 2.1.0 - Triggers: Get New Incidents | Add top argument to the List Incidents action
 * 2.0.1 - Fixed Create Update Comment input validation bug

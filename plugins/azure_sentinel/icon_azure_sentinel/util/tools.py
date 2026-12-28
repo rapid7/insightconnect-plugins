@@ -71,7 +71,9 @@ def generate_query_params(
     filter_last_update_time = (
         f"properties/lastModifiedTimeUtc ge {last_update_time.isoformat()}Z" if last_update_time else ""
     )
-    filter_assigned_to = f"properties/owner/assignedTo eq '{assigned_to}'" if assigned_to else ""
+    # OData string literals escape a single quote by doubling it
+    escaped_assigned_to = assigned_to.replace("'", "''") if assigned_to else ""
+    filter_assigned_to = f"properties/owner/assignedTo eq '{escaped_assigned_to}'" if assigned_to else ""
 
     filter_parameters = (filter_status, filter_created_time, filter_last_update_time, filter_assigned_to)
     if not any(filter_parameters):

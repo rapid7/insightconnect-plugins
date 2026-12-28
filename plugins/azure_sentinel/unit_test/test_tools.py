@@ -89,6 +89,13 @@ class TestTools(TestCase):
                 "All",
                 None,
                 None,
+                "o'brien@example.com",
+                {"filter": "properties/owner/assignedTo eq 'o''brien@example.com'"},
+            ),
+            (
+                "All",
+                None,
+                None,
                 None,
                 None,
             ),

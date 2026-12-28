@@ -8,7 +8,7 @@ support: community
 supported_versions: [2026-03-27]
 status: []
 description: Microsoft Azure Sentinel is a cloud-native SIEM that provides intelligent security analytics for your entire enterprise, powered by AI
-version: 2.2.0
+version: 2.2.1
 connection_version: 2
 resources:
   source_url: https://github.com/rapid7/insightconnect-plugins/tree/master/plugins/azure_sentinel
@@ -25,8 +25,9 @@ hub_tags:
   features: [create incident, delete incident, get incident, list incidents, list alerts, list bookmarks, list entities, get comment, list comments, delete comment, create or update comment, create indicator, get indicator, update indicator, delete indicator, query indicator, append tags, replace tags, create or update watchlist, get watchlist, delete watchlist, list watchlist, create or update watchlist items, get watchlist item, delete watchlist item, list watchlist items]
 sdk:
   type: slim
-  version: 6.4.3
+  version: 6.6.1
   user: nobody
+enable_cache: true
 key_features:
   - Creating and updating incidents
   - Deleting incidents
@@ -63,6 +64,7 @@ references:
   - "[Incidents](https://docs.microsoft.com/en-us/azure/sentinel/investigate-cases)"
   - "[Incidents REST API](https://docs.microsoft.com/pl-pl/rest/api/securityinsights/stable/incidents)"
 version_history:
+  - "2.2.1 - Triggers `Get New Incidents`: Fixed Assigned To filtering for names containing a single quote | SDK bump to 6.6.1"
   - "2.2.0 - Triggers `Get New Incidents`: Fixed issue related to missing incidents | Added optional First Run Lookback Time input | Updated SDK to the latest version (6.4.3)"
   - "2.1.0 - Triggers: Get New Incidents | Add top argument to the List Incidents action"
   - "2.0.1 - Fixed Create Update Comment input validation bug"
