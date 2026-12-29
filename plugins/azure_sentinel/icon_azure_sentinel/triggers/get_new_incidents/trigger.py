@@ -6,7 +6,7 @@ import insightconnect_plugin_runtime
 import json
 from datetime import datetime, timedelta, timezone
 
-from icon_azure_sentinel.util.tools import generate_query_params
+from icon_azure_sentinel.util.tools import filter_by_assigned_to, generate_query_params
 from .schema import Component, GetNewIncidentsInput, GetNewIncidentsOutput, Input, Output
 from pathlib import Path
 from tempfile import gettempdir
@@ -56,6 +56,7 @@ class GetNewIncidents(insightconnect_plugin_runtime.Trigger):
             incidents, _ = self.connection.api_client.list_incident(
                 resource_group_name, workspace_name, filters, subscription_id
             )
+            incidents = filter_by_assigned_to(incidents, assigned_to)
 
             # If incidents were found, return
             if incidents:
