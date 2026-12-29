@@ -24,6 +24,12 @@ class IP2LocationIOAPI:
         self.logger = logger
 
     def lookup(self, address: str) -> dict:
+        address = "" if address is None else str(address).strip()
+        if not address:
+            raise PluginException(
+                cause="IP address is empty.",
+                assistance=ASSISTANCE_BY_STATUS[400],
+            )
         headers = {"User-Agent": USER_AGENT, "Accept": "application/json"}
         if self.api_key:
             # The key goes in the Authorization header rather than the URL, so it stays out of logs.
@@ -32,7 +38,7 @@ class IP2LocationIOAPI:
             self.logger.info("No API key is set, so the lookup is keyless (1,000 lookups a day).")
 
         try:
-            response = requests.get(API_URL, params={"ip": str(address).strip()}, headers=headers, timeout=TIMEOUT)
+            response = requests.get(API_URL, params={"ip": address}, headers=headers, timeout=TIMEOUT)
         except requests.exceptions.Timeout as error:
             raise PluginException(preset=PluginException.Preset.TIMEOUT, data=error)
         except requests.exceptions.RequestException as error:

@@ -34,6 +34,7 @@ class TestLookupIpAddress(TestCase):
         self.assertEqual(f"Bearer {API_KEY}", mock_get.call_args.kwargs["headers"]["Authorization"])
         # The key is sent in the header only, never in the query string
         self.assertEqual({"ip": "8.8.8.8"}, mock_get.call_args.kwargs["params"])
+        self.assertEqual(30, mock_get.call_args.kwargs.get("timeout"))
 
     def test_lookup_ipv6(self, mock_get):
         actual = self.action.run({"address": "2001:4860:4860::8888"})
@@ -43,6 +44,15 @@ class TestLookupIpAddress(TestCase):
     def test_lookup_strips_whitespace(self, mock_get):
         self.action.run({"address": " 8.8.8.8 "})
         self.assertEqual({"ip": "8.8.8.8"}, mock_get.call_args.kwargs["params"])
+
+    def test_lookup_empty_address(self, mock_get):
+        for address in (None, "", "   ", "\t\n"):
+            with self.subTest(address=address):
+                with self.assertRaises(PluginException) as context:
+                    self.action.run({"address": address})
+                self.assertEqual("IP address is empty.", context.exception.cause)
+                self.assertIn("valid IPv4 or IPv6 address", context.exception.assistance)
+        mock_get.assert_not_called()
 
     def test_lookup_invalid_key(self, mock_get):
         action = Util.default_connector(LookupIpAddress(), api_key="BADKEY")
