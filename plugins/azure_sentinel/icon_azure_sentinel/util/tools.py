@@ -71,7 +71,11 @@ def generate_query_params(
     filter_last_update_time = (
         f"properties/lastModifiedTimeUtc ge {last_update_time.isoformat()}Z" if last_update_time else ""
     )
-    filter_assigned_to = f"properties/owner/assignedTo eq '{assigned_to}'" if assigned_to else ""
+    # Sentinel rejects a single quote inside a $filter string in every escaped form, so such names are
+    # left out of the filter and matched by filter_by_assigned_to instead
+    filter_assigned_to = (
+        f"properties/owner/assignedTo eq '{assigned_to}'" if assigned_to and "'" not in assigned_to else ""
+    )
 
     filter_parameters = (filter_status, filter_created_time, filter_last_update_time, filter_assigned_to)
     if not any(filter_parameters):
@@ -83,6 +87,27 @@ def generate_query_params(
     if len(filter_output) > 2 and filter_output.split(" ")[-2] == "and":
         filter_output = filter_output[:-5]
     return {"filter": filter_output}
+
+
+def filter_by_assigned_to(incidents: List[Dict], assigned_to: Union[str, None]) -> List[Dict]:
+    """filter_by_assigned_to. Keeps the incidents assigned to a name that generate_query_params left out of the filter
+
+    :param incidents: Incidents returned by the API
+    :type incidents: List[Dict]
+
+    :param assigned_to: Member the incidents must be assigned to
+    :type assigned_to: str
+
+    :rtype: List[Dict]
+    """
+
+    if not assigned_to or "'" not in assigned_to:
+        return incidents
+    return [
+        incident
+        for incident in incidents
+        if incident.get("properties", {}).get("owner", {}).get("assignedTo") == assigned_to
+    ]
 
 
 def request_execution_time(func: Callable) -> Callable:

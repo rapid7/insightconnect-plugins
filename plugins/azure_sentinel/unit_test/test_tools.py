@@ -1,10 +1,10 @@
 import datetime
 import sys
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any, Dict, List
 from unittest import TestCase
 
-from icon_azure_sentinel.util.tools import generate_query_params, return_non_empty
+from icon_azure_sentinel.util.tools import filter_by_assigned_to, generate_query_params, return_non_empty
 from parameterized import parameterized
 
 sys.path.append(str(Path("../").absolute()))
@@ -89,6 +89,22 @@ class TestTools(TestCase):
                 "All",
                 None,
                 None,
+                "o'brien@example.com",
+                None,
+            ),
+            (
+                "Active",
+                STUB_DATE_TIME,
+                None,
+                "o'brien@example.com",
+                {
+                    "filter": f"properties/status eq 'Active' and properties/createdTimeUtc ge {STUB_DATE_TIME.isoformat()}Z"
+                },
+            ),
+            (
+                "All",
+                None,
+                None,
                 None,
                 None,
             ),
@@ -98,3 +114,20 @@ class TestTools(TestCase):
         self, status: Any, created_time: Any, last_updated_time: Any, assigned_to: Any, output: Any
     ) -> None:
         self.assertEqual(generate_query_params(status, created_time, last_updated_time, assigned_to), output)
+
+    @parameterized.expand(
+        [
+            ("name with a quote", "O'Brien", ["O'Brien"]),
+            ("quote name differs in case", "o'brien", []),
+            ("plain name is left to the API", "Smith", ["O'Brien", "Smith", None]),
+            ("no name", "", ["O'Brien", "Smith", None]),
+        ]
+    )
+    def test_filter_by_assigned_to(self, _name: str, assigned_to: str, expected: List[Any]) -> None:
+        incidents = [
+            {"properties": {"owner": {"assignedTo": "O'Brien"}}},
+            {"properties": {"owner": {"assignedTo": "Smith"}}},
+            {"properties": {}},
+        ]
+        result = filter_by_assigned_to(incidents, assigned_to)
+        self.assertEqual([incident["properties"].get("owner", {}).get("assignedTo") for incident in result], expected)
