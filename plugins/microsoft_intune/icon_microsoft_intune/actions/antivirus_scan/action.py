@@ -15,7 +15,12 @@ class AntivirusScan(insightconnect_plugin_runtime.Action):
         )
 
     def run(self, params={}):
-        devices = self.connection.api.search_managed_devices(params.get(Input.DEVICE))
+        device_input = params.get(Input.DEVICE)
+        devices = [
+            device
+            for device in self.connection.api.search_managed_devices(device_input)
+            if self.connection.api.device_matches_input(device, device_input)
+        ]
         update_signatures = params.get(Input.UPDATE)
         if not devices:
             raise PluginException(
