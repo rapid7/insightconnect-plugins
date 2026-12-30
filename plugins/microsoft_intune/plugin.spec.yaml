@@ -977,7 +977,7 @@ actions:
             "easActivationDateTime": "2021-06-24T08:37:10.2303995Z",
             "azureADRegistered": true,
             "deviceEnrollmentType": "userEnrollment",
-            "emailDddress": "user@example.com",
+            "emailAddress": "user@example.com",
             "azureADDeviceId": "9de5069c-5afe-602b-2ea0-a04b66beb2c0",
             "deviceRegistrationState": "registered",
             "isSupervised": false,
