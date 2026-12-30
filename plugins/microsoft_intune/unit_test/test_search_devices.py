@@ -44,6 +44,11 @@ class TestSearchDevices(TestCase):
                 Util.read_file_to_dict("inputs/search_devices_empty.json.inp"),
                 Util.read_file_to_dict("expected/search_devices_empty.json.exp"),
             ],
+            [
+                "blank",
+                Util.read_file_to_dict("inputs/search_devices_blank.json.inp"),
+                Util.read_file_to_dict("expected/search_devices_empty.json.exp"),
+            ],
         ]
     )
     def test_search_devices(self, mock_request, test_name, input_params, expected):

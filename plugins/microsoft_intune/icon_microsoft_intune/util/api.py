@@ -93,6 +93,9 @@ class MicrosoftIntuneAPI:
         return results
 
     def search_managed_devices(self, device: str) -> list:
+        # A blank input would match every device with an empty email address or user principal name
+        if not device.strip():
+            return []
         if validators.uuid(device):
             return list(
                 filter(

@@ -71,6 +71,12 @@ class TestManageDevice(TestCase):
                 "The managed device returned for 'OTHER-PC' does not match the input.",
                 "Check if the provided input is correct and try again.",
             ],
+            [
+                "blank_device",
+                Util.read_file_to_dict("inputs/manage_device_blank.json.inp"),
+                "Managed device ' ' was not found.",
+                "Check if the provided input is correct and try again.",
+            ],
         ]
     )
     def test_manage_device_raise_exception(self, mock_request, test_name, input_params, cause, assistance):

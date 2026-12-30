@@ -91,6 +91,9 @@ class Util:
         # Returns INTUNE-W10, a device that does not match the input
         if params == {"$filter": "deviceName eq 'OTHER-PC'"}:
             return MockResponse(200, "get_devices_by_filter.json.resp")
+        # Returns a device without a user, whose empty email address a blank input would match
+        if params == {"$filter": "deviceName eq ' '"}:
+            return MockResponse(200, "get_devices_without_user.json.resp")
         if params == {"$filter": "emailAddress eq 'user@example.com'"}:
             return MockResponse(200, "get_devices_by_filter.json.resp")
         if params == {"$filter": "emailAddress eq 'user2@example.com'"}:

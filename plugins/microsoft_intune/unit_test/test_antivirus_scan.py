@@ -60,6 +60,12 @@ class TestAntivirusScan(TestCase):
                 "Resource not found.",
                 "Unable to find a device using device details provided.",
             ],
+            [
+                "blank_device",
+                Util.read_file_to_dict("inputs/antivirus_scan_device_blank.json.inp"),
+                "Resource not found.",
+                "Unable to find a device using device details provided.",
+            ],
         ]
     )
     def test_antivirus_scan_raise_exception(self, mock_request, test_name, input_params, cause, assistance):

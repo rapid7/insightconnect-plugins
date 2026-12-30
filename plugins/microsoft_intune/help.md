@@ -749,7 +749,7 @@ Example output:
 
 # Version History
 
-* 3.0.1 - Fixed device lookups for values containing a single quote | `Wipe`, `Manage Device` and `Antivirus Scan`: Act only on a device whose ID, user ID, name, email address or user principal name matches the input | SDK bump to 6.6.1
+* 3.0.1 - Fixed device lookups for values containing a single quote | A blank `Device` input finds no device | `Wipe`, `Manage Device` and `Antivirus Scan`: Act only on a device whose ID, user ID, name, email address or user principal name matches the input | SDK bump to 6.6.1
 * 3.0.0 - Connection: Added `client_credentials` authentication type
 * 2.0.0 - Add new actions Get Device, Get Autopilot Device, Full Scan, Quick Scan, Delete Device from Intune, Delete Device from Autopilot | Change `client_secret` input type in connection | Remove `url` input from connection | Code refactor
 * 1.3.0 - Add new action Get Managed Apps
