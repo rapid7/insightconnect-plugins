@@ -38,15 +38,23 @@ class ZeroNetworksAPI:
         Look up an asset ID by fully qualified domain name.
 
         Zero Networks answers an unknown FQDN with ``404`` and ``{"error": "not found", "message": ""}``.
-        Only that answer, or a ``200`` without an ``assetId``, is treated as "not found". Any other ``404``,
-        such as ``{"error": "no such api"}`` for a wrong URL path, is raised like every other error status,
-        so a misconfigured connection cannot be mistaken for a missing asset.
+        Only that answer is treated as "not found". Any other ``404``, such as ``{"error": "no such api"}``
+        for a wrong URL path, is raised like every other error status, and so is a ``200`` without an
+        ``assetId``, so a misconfigured connection cannot be mistaken for a missing asset.
         """
         response = self._call("GET", "/assets/searchId", params={"fqdn": fqdn}, is_miss=self._is_asset_not_found)
         if response is None:
             self.logger.info(f"Zero Networks found no asset for FQDN {fqdn}")
             return None
-        return response.get("assetId") or None
+
+        asset_id = response.get("assetId")
+        if not asset_id or not isinstance(asset_id, str):
+            raise PluginException(
+                cause="The Zero Networks API returned an unexpected response.",
+                assistance="Expected an asset ID. Verify the URL connection setting and try again.",
+                data=response,
+            )
+        return asset_id
 
     @staticmethod
     def _is_asset_not_found(response: Response) -> bool:

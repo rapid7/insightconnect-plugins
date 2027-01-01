@@ -38,16 +38,8 @@ class TestSearchAsset(TestCase):
 
         self.assertEqual(f"{BASE_URL}/assets/searchId?fqdn=server.domain.local", sent[0].url)
 
-    @parameterized.expand(
-        [
-            ("empty_object", 200, {}),
-            ("null_asset_id", 200, {"assetId": None}),
-            ("empty_asset_id", 200, {"assetId": ""}),
-            ("asset_not_found", 404, {"error": "not found", "message": ""}),
-        ]
-    )
-    def test_search_asset_reports_not_found(self, _test_name, status_code, body):
-        send, _sent = Util.mock_send(status_code, body)
+    def test_search_asset_reports_not_found(self):
+        send, _sent = Util.mock_send(404, {"error": "not found", "message": ""})
         with patch.object(requests.Session, "send", send):
             actual = self.action.run({Input.FQDN: "missing.domain.local"})
 
@@ -90,6 +82,26 @@ class TestSearchAsset(TestCase):
                 self.action.run({Input.FQDN: "server.domain.local"})
 
         self.assertEqual("The Zero Networks API returned an unexpected response.", context.exception.cause)
+
+    @parameterized.expand(
+        [
+            ("empty_object", {}),
+            ("other_object", {"status": "ok"}),
+            ("null_asset_id", {"assetId": None}),
+            ("empty_asset_id", {"assetId": ""}),
+            ("numeric_asset_id", {"assetId": 1}),
+        ]
+    )
+    def test_search_asset_raises_on_a_200_without_an_asset_id(self, _test_name, body):
+        send, _sent = Util.mock_send(200, body)
+        with patch.object(requests.Session, "send", send):
+            with self.assertRaises(PluginException) as context:
+                self.action.run({Input.FQDN: "server.domain.local"})
+
+        self.assertEqual("The Zero Networks API returned an unexpected response.", context.exception.cause)
+        self.assertEqual(
+            "Expected an asset ID. Verify the URL connection setting and try again.", context.exception.assistance
+        )
 
     @parameterized.expand([("ok", 200), ("no_content", 204)])
     def test_search_asset_raises_on_an_empty_body(self, _test_name, status_code):
